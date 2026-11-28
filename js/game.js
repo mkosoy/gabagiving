@@ -4471,7 +4471,7 @@ function updateExplore(dt) {
   updateMission(dt);
   updateBanking(dt);
   updateHeatDecay(dt);
-  const inter = nearestInteraction();
+  const inter = missionZoneActive() ? null : nearestInteraction();
   let jackTarget = null;
   if (!p.inCar && state.hubCars && state.flags.freeRoam && state.scene === 'hub') {
     let jd = 36;
@@ -4602,6 +4602,16 @@ function drawEffects() {
 }
 
 let _niKey = '';
+function missionZoneActive() {
+  if (!state.mission) return null;
+  const st = missionStep();
+  if (!st || state.scene !== st.scene) return null;
+  if (state.mission.id === 'bigScore' && state.mission.step < 3) return null; // the heist WANTS the registers
+  const p = state.player;
+  if (Math.hypot(st.x - p.x, st.y - p.y) < st.radius) return st;
+  return null;
+}
+
 function nearestInteraction() {
   const key = state.frameCount + '|' + state.scene;
   if (key === _niKey && nearestInteraction._cache !== undefined) return nearestInteraction._cache;
@@ -14617,7 +14627,10 @@ function render() {
   drawAtmosphere();
   if (!['title', 'ending', 'dream', 'bone', 'peptides', 'drive', 'bonus', 'produce', 'menu', 'transit', 'monte', 'armwrestle', 'fasttravel'].includes(state.mode)) drawObjective();
   drawMissionTracker();
-  if (state.mode === 'explore') drawPrompt(nearestInteraction());
+  if (state.mode === 'explore') {
+    const mz = missionZoneActive();
+    drawPrompt(mz ? { label: mz.label + ' ▸' } : nearestInteraction());
+  }
   drawPhoneIncoming();
   if (state.mode !== 'menu') drawDialog();
   drawWasted();
