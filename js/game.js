@@ -1829,6 +1829,33 @@ function updateAmbient(dt) {
 
 function shoveNearest() {
   const p = state.player;
+  // the swing itself is always visible — a punch you can see is a punch that happened
+  const fa = { left: Math.PI, right: 0, up: -Math.PI / 2, down: Math.PI / 2 }[p.dir] || 0;
+  const fx = p.x + 8 + Math.cos(fa) * 16, fy = p.y + 8 + Math.sin(fa) * 16;
+  state.punchT = .22;
+  audio.sfx('thud');
+  spawnEffect(fx, fy - 6, '﹡', '#fff', .8);
+  // cop in arm's reach? Jersey rules apply to them too — but the price is heat
+  const copT = state.cop && Math.hypot(state.cop.x - p.x, state.cop.y - p.y) < 36 ? state.cop
+    : (state.cop2 && Math.hypot(state.cop2.x - p.x, state.cop2.y - p.y) < 36 ? state.cop2 : null);
+  if (copT && (copT.downT || 0) <= 0) {
+    copT.hp = (copT.hp ?? 3) - (state.flags.hasBat ? 1.5 : 1);
+    copT.stunT = 1.1;
+    copT.x += Math.cos(fa) * 12;
+    copT.y += Math.sin(fa) * 12;
+    state.stats.punches = (state.stats.punches || 0) + 1;
+    audio.sfx('smash');
+    if (copT.hp <= 0) {
+      copT.downT = 9;
+      copT.hp = 3;
+      spawnEffect(copT.x, copT.y - 14, 'OFFICER DOWN — RUN!', '#ff6a6a');
+      state.flags.heat = Math.min(5, (state.flags.heat || 0) + 1.5);
+    } else {
+      spawnEffect(copT.x, copT.y - 12, ['POW!', 'RESISTING!', 'ASSAULT ON AN OFFICER!'][Math.floor(Math.random() * 3)], '#ffe78a');
+      state.flags.heat = Math.min(5, (state.flags.heat || 0) + .75);
+    }
+    return true;
+  }
   const list = ambientFor(state.scene);
   let best = null; let bd = 30;
   for (const n of list) {
@@ -1848,6 +1875,7 @@ function shoveNearest() {
       spawnEffect(tk.x, tk.y - 16, 'GOBBLE GOBBLE GOBBLE', '#ff5040');
       startDialog([{ speaker: 'narrator', text: 'You swing at the turkey. The turkey does not forgive. The turkey has never forgiven anything. RUN.' }]);
     }
+    spawnEffect(fx, fy - 6, 'whoosh', '#8899aa', .6);
     return false;
   }
   // combo tracking: consecutive hits within 1.4s build a combo
@@ -2049,6 +2077,8 @@ function updateCop(dt) {
   const speed = (p.inCar ? 150 : 120) * (maxHeat ? 1.3 : 1);
   for (const unit of [c, state.cop2].filter(Boolean)) {
     unit.flashT += dt;
+    if ((unit.downT || 0) > 0) { unit.downT -= dt; continue; } // downed — counting stars, not collars
+    if ((unit.stunT || 0) > 0) { unit.stunT -= dt; continue; } // staggered — reconsidering the job
     // second unit approaches from a flanking angle
     const flank = unit === state.cop2 ? 60 : 0;
     const tx = (p.x + 8) + flank, ty = (p.y + 8) - flank * .5;
@@ -2058,6 +2088,21 @@ function updateCop(dt) {
     unit.y += dy / d * speed * dt;
     unit.angle = Math.atan2(dy, dx) + Math.PI / 2;
   }
+  // breaking line of sight: stay far from every unit and the heat bleeds off
+  const c1up = (c.downT || 0) <= 0, c2up = state.cop2 && (state.cop2.downT || 0) <= 0;
+  const nearD = Math.min(
+    c1up ? Math.hypot(p.x - c.x, p.y - c.y) : 999,
+    c2up ? Math.hypot(p.x - state.cop2.x, p.y - state.cop2.y) : 999
+  );
+  if (nearD > 230) {
+    state.evadeT = (state.evadeT || 0) + dt;
+    if (state.evadeT > 2 && state.evadeT < 2.2) spawnEffect(p.x + 8, p.y - 30, 'LOSING THEM…', '#9ac8ff');
+    if (state.evadeT > 4) {
+      const before = state.flags.heat || 0;
+      state.flags.heat = Math.max(0, before - dt * .5);
+      if (before >= 1.5 && state.flags.heat < 1.5) spawnEffect(p.x + 8, p.y - 30, 'COPS LOST YOU', '#9be59b');
+    }
+  } else state.evadeT = 0;
   const dx = (p.x + 8) - c.x, dy = (p.y + 8) - c.y;
   const d = Math.hypot(dx, dy) || 1;
   // either unit close enough counts toward the bust
@@ -2077,7 +2122,8 @@ function updateCop(dt) {
     startDialog([{ speaker: 'narrator', text: 'A hundred dollars changes hands with the practiced smoothness of a transaction older than the republic. The officer remembers a pressing appointment elsewhere. “Nice neighborhood,” he says, meaning it sincerely for the first time.' }]);
   }
   const evading = p.inCar && (p.carV || 0) > .45;
-  if (Math.min(d, d2) < 30 && !evading) {
+  const bustD = Math.min((c.downT || 0) > 0 ? 999 : d, state.cop2 && (state.cop2.downT || 0) > 0 ? 999 : d2);
+  if (bustD < 30 && !evading) {
     c.bustT += dt;
     if (c.bustT > (maxHeat ? .5 : .8)) {
       state.cop = null;
@@ -2702,6 +2748,11 @@ function drawBrawler() {
     return;
   }
   drawPerson(ctx, b.x, b.y, 'christopher', b.dir || 'down', b.moving ? state.frame * 1.6 : state.frame * .5, b.hitT > 0 ? { pose: 'lean' } : {});
+  // the fight is legible now — a health bar over anybody you're fighting
+  if (b.hp > 0 && b.hp < 3) {
+    px(ctx, b.x - 8, b.y - 22, 32, 5, '#1a0d0d');
+    px(ctx, b.x - 7, b.y - 21, Math.round(30 * Math.max(0, b.hp) / 3), 3, b.hp > 1.5 ? '#9be59b' : '#ff6a6a');
+  }
   // hp pips
   for (let i = 0; i < b.hp; i++) px(ctx, b.x + 2 + i * 6, b.y - 8, 4, 3, '#ff5a5a');
   if (b.barkT > 0 && b.bark) outlineText(ctx, b.bark, b.x + 8, b.y - 16, '#ffb1a1', 7, 'center');
