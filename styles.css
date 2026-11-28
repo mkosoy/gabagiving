@@ -121,7 +121,7 @@ html, body {
   background: rgba(154,64,42,.78) !important;
 }
 #btnB { background: rgba(53,91,150,.72) !important; }
-@media (pointer: coarse), (max-width: 850px) {
+@media (pointer: coarse), (max-width: 850px) and (hover: none) {
   #touchControls { display: block; }
 }
 @media (max-height: 430px) {
