@@ -326,7 +326,13 @@ document.getElementById('muteBtn').addEventListener('click', (e) => {
   e.currentTarget.blur();
 });
 const rotateHintEl = document.getElementById('rotateHint');
-if (rotateHintEl) rotateHintEl.addEventListener('click', () => rotateHintEl.classList.add('dismissed'));
+if (rotateHintEl) {
+  try { if (localStorage.getItem('gabagiving-rotate-dismissed')) rotateHintEl.classList.add('dismissed'); } catch (e) { /* private mode */ }
+  rotateHintEl.addEventListener('click', () => {
+    rotateHintEl.classList.add('dismissed');
+    try { localStorage.setItem('gabagiving-rotate-dismissed', '1'); } catch (e) { /* private mode */ }
+  });
+}
 document.getElementById('helpBtn').addEventListener('click', (e) => {
   state.help = !state.help;
   e.currentTarget.blur();
@@ -2092,13 +2098,13 @@ function shoveNearest() {
   audio.sfx('thud');
   spawnEffect(fx, fy - 6, '﹡', '#fff', .8);
   // cop in arm's reach? Jersey rules apply to them too — but the price is heat
-  const copT = state.cop && Math.hypot(state.cop.x - p.x, state.cop.y - p.y) < 36 ? state.cop
-    : (state.cop2 && Math.hypot(state.cop2.x - p.x, state.cop2.y - p.y) < 36 ? state.cop2 : null);
+  const copT = state.cop && Math.hypot(state.cop.x - p.x, state.cop.y - p.y) < 46 ? state.cop
+    : (state.cop2 && Math.hypot(state.cop2.x - p.x, state.cop2.y - p.y) < 46 ? state.cop2 : null);
   if (copT && (copT.downT || 0) <= 0) {
     copT.hp = (copT.hp ?? 3) - (state.flags.hasBat ? 1.5 : 1);
     copT.stunT = 1.1;
-    copT.x += Math.cos(fa) * 12;
-    copT.y += Math.sin(fa) * 12;
+    copT.x += Math.cos(fa) * 16;
+    copT.y += Math.sin(fa) * 16;
     state.stats.punches = (state.stats.punches || 0) + 1;
     audio.sfx('smash');
     if (copT.hp <= 0) {
