@@ -772,7 +772,11 @@ function drawMissionTracker() {
   const title = def.title || state.mission.id;
   const stepTxt = st.objective || 'see it through';
   const steps = (state.mission.steps || def.steps || []).length;
-  const line1 = `★ ${title} — step ${state.mission.step + 1}/${steps}`;
+  let line1 = `★ ${title} — step ${state.mission.step + 1}/${steps}`;
+  if (state.mission.deadline) {
+    const left = Math.max(0, state.mission.deadline - state.time);
+    line1 += `  ⏱${left.toFixed(0)}s`;
+  }
   ctx.font = 'bold 8px monospace';
   const w1 = ctx.measureText(line1).width;
   ctx.font = '8px monospace';
@@ -4004,12 +4008,8 @@ function drawMissionHud() {
   const def = MISSION_DEFS[m.id];
   const st = (m.steps || def.steps)[m.step];
   // the objective banner lives in drawMissionTracker now — bigger, centered, readable
-  if (state.mission.deadline) {
-    const left = Math.max(0, state.mission.deadline - state.time);
-    outlineText(ctx, `⏱ ${left.toFixed(0)}s`, 490, 44, left < 20 ? '#ff7a6a' : '#ffe78a', 8, 'right');
-  }
   if (state.mission.surviveT > 0) {
-    outlineText(ctx, `SURVIVE ${state.mission.surviveT.toFixed(0)}s`, 490, 44, '#ff9a3e', 8, 'right');
+    outlineText(ctx, `SURVIVE ${state.mission.surviveT.toFixed(0)}s`, 628, 44, '#ff9a3e', 8, 'right');
   }
   // world-space beacon at the step target when in the right scene
   if (state.scene === st.scene) {
