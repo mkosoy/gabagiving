@@ -13564,10 +13564,11 @@ function drawExitRoadMarks() {
     // road-paint destination text beside the chevrons
     ctx.globalAlpha = .85;
     ctx.font = 'bold 10px monospace';
-    ctx.textAlign = dirRight ? 'left' : 'right';
+    // text sits INWARD of the chevrons — toward the edge it would clip off-screen
+    ctx.textAlign = dirRight ? 'right' : 'left';
     ctx.strokeStyle = 'rgba(0,0,0,.75)';
     ctx.lineWidth = 3;
-    const tx = ax + (dirRight ? 24 : -24);
+    const tx = ax + (dirRight ? -14 : 14);
     ctx.strokeText(dest, tx, ay + 4);
     ctx.fillStyle = '#ffe9a0';
     ctx.fillText(dest, tx, ay + 4);
