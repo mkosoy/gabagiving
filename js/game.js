@@ -726,9 +726,42 @@ function drawPanel(x, y, w, h, fill = '#151d3a', border = '#e8e2c8') {
   px(ctx, x + 4, y + 4, w - 8, h - 8, fill);
 }
 
+function drawMissionTracker() {
+  if (!state.flags.freeRoam || !state.mission || state.mode !== 'explore' || state.dialog) return;
+  const def = MISSION_DEFS[state.mission.id] || {};
+  const st = missionStep();
+  if (!st) return;
+  const title = def.title || state.mission.id;
+  const stepTxt = st.objective || 'see it through';
+  const steps = (state.mission.steps || def.steps || []).length;
+  const line1 = `★ ${title} — step ${state.mission.step + 1}/${steps}`;
+  ctx.font = 'bold 8px monospace';
+  const w1 = ctx.measureText(line1).width;
+  ctx.font = '8px monospace';
+  const w2 = ctx.measureText(stepTxt).width;
+  const w = Math.min(560, Math.max(w1, w2) + 20);
+  const pulse = (Math.sin(state.time * 3) + 1) / 2;
+  ctx.save();
+  ctx.globalAlpha = .93;
+  ctx.fillStyle = 'rgba(14,18,34,.88)';
+  ctx.fillRect(320 - w / 2, 26, w, 26);
+  ctx.strokeStyle = `rgba(255,210,62,${.5 + pulse * .4})`;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(320 - w / 2, 26, w, 26);
+  ctx.restore();
+  ctx.font = 'bold 8px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd23e';
+  ctx.fillText(line1, 320, 36);
+  ctx.font = '8px monospace';
+  ctx.fillStyle = '#e8e2c8';
+  ctx.fillText(stepTxt.length > 78 ? stepTxt.slice(0, 76) + '…' : stepTxt, 320, 47);
+  ctx.textAlign = 'left';
+}
+
 function drawObjective() {
   if (state.mode === 'title' || state.mode === 'ending') return;
-  if (state.flags.freeRoam && !state.mission) return; // the open world doesn't need a stale chore pinned to it
+  if (state.flags.freeRoam) return; // the open world doesn't need a stale chore pinned to it — missions have their own tracker
   const text = state.objective;
   if (!text) return;
   const w = Math.min(330, 24 + text.length * 5.7);
@@ -3811,17 +3844,13 @@ function drawMissionHud() {
   if (!m) return;
   const def = MISSION_DEFS[m.id];
   const st = (m.steps || def.steps)[m.step];
-  // objective banner, fixed to screen
-  ctx.fillStyle = 'rgba(5,8,14,.72)';
-  ctx.fillRect(140, 8, 360, 30);
-  outlineText(ctx, `★ ${def.title}`, 152, 20, '#ffe78a', 7, 'left');
-  outlineText(ctx, st.objective, 152, 32, '#cfe4f8', 6, 'left');
+  // the objective banner lives in drawMissionTracker now — bigger, centered, readable
   if (state.mission.deadline) {
     const left = Math.max(0, state.mission.deadline - state.time);
-    outlineText(ctx, `⏱ ${left.toFixed(0)}s`, 490, 20, left < 20 ? '#ff7a6a' : '#ffe78a', 8, 'right');
+    outlineText(ctx, `⏱ ${left.toFixed(0)}s`, 490, 44, left < 20 ? '#ff7a6a' : '#ffe78a', 8, 'right');
   }
   if (state.mission.surviveT > 0) {
-    outlineText(ctx, `SURVIVE ${state.mission.surviveT.toFixed(0)}s`, 490, 20, '#ff9a3e', 8, 'right');
+    outlineText(ctx, `SURVIVE ${state.mission.surviveT.toFixed(0)}s`, 490, 44, '#ff9a3e', 8, 'right');
   }
   // world-space beacon at the step target when in the right scene
   if (state.scene === st.scene) {
@@ -14587,6 +14616,7 @@ function render() {
   if (state.mode === 'menu') drawMenu();
   drawAtmosphere();
   if (!['title', 'ending', 'dream', 'bone', 'peptides', 'drive', 'bonus', 'produce', 'menu', 'transit', 'monte', 'armwrestle', 'fasttravel'].includes(state.mode)) drawObjective();
+  drawMissionTracker();
   if (state.mode === 'explore') drawPrompt(nearestInteraction());
   drawPhoneIncoming();
   if (state.mode !== 'menu') drawDialog();
