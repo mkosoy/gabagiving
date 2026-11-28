@@ -4317,7 +4317,7 @@ function updateExplore(dt) {
   } else if (state.mugger) { state.mugger = null; state.muggerT = 40; }
   if (state.scene === 'hub' && state.flags.freeRoam && !state.flags.mapHintShown) {
     state.flags.mapHintShown = true;
-    toast(usingTouchControls ? 'Tap the gold MAP widget — the atlas opens, tap a town, hit DRIVE.' : 'Tap the gold MAP widget (or press T) — the atlas opens, tap a town, hit DRIVE.');
+    toast(usingTouchControls ? 'Tap the gold MAP widget to travel — and look for ! over people\u2019s heads: that\u2019s work. The crew at the Bing always has something.' : 'Tap the gold MAP widget (or press T) to travel — and look for ! over people\u2019s heads: that\u2019s work. The crew at the Bing always has something.');
   }
   // the white van speaker guy — a New Jersey constant, like property taxes
   if (state.scene === 'hub' && state.vanHere === undefined) state.vanHere = Math.random() < .5;
