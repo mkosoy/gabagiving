@@ -14054,11 +14054,12 @@ function drawWorld() {
       outlineText(ctx, `$${state.flags.tribute}`, W - 56, 75, '#9be59b', 7, 'center');
     }
     if ((state.flags.heat || 0) > 0.3) {
-      drawPanel(W - 172, H - 50, 164, 20, '#33141a', '#ff7a5e');
+      const heatY = usingTouchControls ? H - 82 : H - 50;
+      drawPanel(W - 172, heatY, 164, 20, '#33141a', '#ff7a5e');
       // GTA-style wanted stars
       const stars = Math.min(5, Math.max(1, Math.round(state.flags.heat)));
       for (let si = 0; si < 5; si++) {
-        const sx = W - 162 + si * 15, sy = H - 44;
+        const sx = W - 162 + si * 15, sy = heatY + 6;
         const lit = si < stars;
         const flash = lit && state.flags.heat >= 3 && Math.floor(state.time * 4) % 2 === 0;
         ctx.fillStyle = lit ? (flash ? '#fff1a6' : '#ffd24a') : 'rgba(255,255,255,.16)';
@@ -14071,7 +14072,7 @@ function drawWorld() {
         }
         ctx.closePath(); ctx.fill();
       }
-      px(ctx, W - 90, H - 46, Math.min(76, state.flags.heat * 15), 6, '#ff7a5e');
+      px(ctx, W - 90, heatY + 4, Math.min(76, state.flags.heat * 15), 6, '#ff7a5e');
     }
   }
 }
