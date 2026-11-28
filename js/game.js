@@ -14899,7 +14899,7 @@ function update(dt) {
         const mdef = MISSION_DEFS[state.mission.id] || {};
         mtxt = `\u2605 ${mdef.title || state.mission.id} — step ${state.mission.step + 1}/${steps}` + (st && st.objective ? `\n${st.objective}` : '');
       } else if (state.flags.freeRoam && state.mode !== 'title') {
-        mtxt = 'FREE ROAM — tap MAP top-left to travel · ? for help · jobs come in by phone';
+        mtxt = 'FREE ROAM — tap MAP top-left to travel · want work? talk to the crew at the Bada Bing';
       }
       if (pdM.textContent !== mtxt) pdM.textContent = mtxt;
       const sceneNames = { hub: 'North Caldwell', nyc: 'Manhattan', queens: 'Queens', meadow: 'the Meadowlands', pines: 'Pine Barrens', shore: 'the Shore', ac: 'Atlantic City' };
