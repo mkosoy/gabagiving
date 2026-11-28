@@ -13543,6 +13543,7 @@ function drawExitRoadMarks() {
     const atBottom = edgeY > scene.h - 70;
     if (!atSide && !atBottom) continue;
     const dirRight = lbl.includes('→');
+    const isBottom = !atSide && atBottom;
     // destination: prefer text after a colon, else strip arrows and filler words
     let dest = lbl.replace(/[→←]/g, '').trim();
     const colon = dest.indexOf(':');
@@ -13558,6 +13559,27 @@ function drawExitRoadMarks() {
     ctx.fillStyle = '#ffe9a0';
     ctx.strokeStyle = 'rgba(0,0,0,.6)';
     ctx.lineWidth = 2;
+    if (isBottom) {
+      for (let c = 0; c < 2; c++) {
+        const cy0 = ay - 10 + c * 9;
+        ctx.beginPath();
+        ctx.moveTo(ax - 8, cy0);
+        ctx.lineTo(ax, cy0 + 8);
+        ctx.lineTo(ax + 8, cy0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.globalAlpha = .85;
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeText(dest, ax, ay - 16);
+      ctx.fillText(dest, ax, ay - 16);
+      ctx.textAlign = 'left';
+      ctx.restore();
+      continue;
+    }
     for (let c = 0; c < 2; c++) {
       const cx0 = ax + (dirRight ? c * 10 : -c * 10);
       ctx.beginPath();
