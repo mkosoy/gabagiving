@@ -14922,9 +14922,21 @@ function update(dt) {
   // portrait dashboard — fill the dead space below the strip with useful info
   state._pdT = (state._pdT || 0) - dt;
   if (state._pdT <= 0) {
-    state._pdT = .5;
+    state._pdT = .2;
     const pdM = document.getElementById('pdMission');
     const pdS = document.getElementById('pdStats');
+    const pdD = document.getElementById('pdDialog');
+    if (pdD) {
+      const line = state.dialog ? currentLine() : null;
+      if (line) {
+        const sp = line.name || speakerName(line.speaker) || '';
+        const txt = String(line.text || '');
+        const html = `<span class="pdSpeaker">${sp}</span>${txt.length > 220 ? txt.slice(0, 397) + '\u2026' : txt}<span class="pdTap">tap the screen to continue \u25b8</span>`;
+        if (pdD.innerHTML !== html) pdD.innerHTML = html;
+      } else if (pdD.innerHTML) pdD.innerHTML = '';
+      const hasD = !!(state.dialog && currentLine());
+      if (state._pdDOpen !== hasD) { state._pdDOpen = hasD; document.body.classList.toggle('pdDialogOpen', hasD); }
+    }
     if (pdM && pdS) {
       let mtxt = '';
       if (state.mission && state.mode !== 'title') {
@@ -14935,6 +14947,7 @@ function update(dt) {
       } else if (state.flags.freeRoam && state.mode !== 'title') {
         mtxt = 'FREE ROAM — tap MAP top-left to travel · want work? talk to the crew at the Bada Bing';
       }
+      if (state.dialog) mtxt = '';
       if (pdM.textContent !== mtxt) pdM.textContent = mtxt;
       const sceneNames = { hub: 'North Caldwell', nyc: 'Manhattan', queens: 'Queens', meadow: 'the Meadowlands', pines: 'Pine Barrens', shore: 'the Shore', ac: 'Atlantic City' };
       const loc = sceneNames[state.scene] || state.scene;
