@@ -1120,20 +1120,47 @@ function drawFastTravel() {
   ctx.lineWidth = 2;
   ctx.strokeRect(4, 4, 632, 352);
 
-  // faint routes connecting the state — the atlas reads as a network, not a scatter
-  const ROUTES = [['hub','nyc'],['hub','meadow'],['meadow','nyc'],['nyc','queens'],['hub','pines'],['pines','shore'],['shore','ac'],['meadow','queens']];
+  // highways connecting the state — asphalt, centerlines and shields, so the atlas reads as one continuous Jersey
+  const ROUTES = [
+    ['hub','nyc','TUNNEL'], ['hub','meadow','RT-3'], ['meadow','nyc','RT-3'], ['nyc','queens','I-495'],
+    ['hub','pines','GSP'], ['pines','shore','GSP'], ['shore','ac','GSP'], ['meadow','queens','I-95']
+  ];
   ctx.save();
-  ctx.strokeStyle = 'rgba(255,230,160,.28)';
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([5, 4]);
-  ROUTES.forEach(([a, b]) => {
+  ctx.lineCap = 'round';
+  for (const [a, b, shield] of ROUTES) {
     const na = FT_NODES.find((n) => n.id === a), nb = FT_NODES.find((n) => n.id === b);
-    if (!na || !nb) return;
+    if (!na || !nb) continue;
+    // asphalt underlay
+    ctx.strokeStyle = 'rgba(20,22,28,.85)';
+    ctx.lineWidth = 5;
+    ctx.setLineDash([]);
     ctx.beginPath();
     ctx.moveTo(na.x, na.y);
     ctx.lineTo(nb.x, nb.y);
     ctx.stroke();
-  });
+    // centerline
+    ctx.strokeStyle = 'rgba(255,210,90,.75)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(na.x, na.y);
+    ctx.lineTo(nb.x, nb.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // route shield at the midpoint — the little green sign of jurisdiction
+    const mx = (na.x + nb.x) / 2, my = (na.y + nb.y) / 2;
+    ctx.font = 'bold 5px monospace';
+    const sw = ctx.measureText(shield).width + 6;
+    ctx.fillStyle = '#0d4d2a';
+    ctx.fillRect(mx - sw / 2, my - 9, sw, 8);
+    ctx.strokeStyle = '#e8e2c8';
+    ctx.lineWidth = .6;
+    ctx.strokeRect(mx - sw / 2, my - 9, sw, 8);
+    ctx.fillStyle = '#e8e2c8';
+    ctx.textAlign = 'center';
+    ctx.fillText(shield, mx, my - 3);
+    ctx.textAlign = 'left';
+  }
   ctx.restore();
 
   // region nodes
