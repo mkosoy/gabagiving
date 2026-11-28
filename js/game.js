@@ -150,6 +150,19 @@ canvas.addEventListener('pointerdown', (e) => {
     if (vx <= 52 && vy <= 34) { state.mode = state.dialog ? 'dialogue' : 'explore'; pressed.clear(); audio.sfx('denied'); return; }
     // the big DRIVE button
     if (vx >= 236 && vx <= 404 && vy >= 316 && vy <= 346) { pressed.add('KeyE'); return; }
+    // right-rail rows — tap a place to select its region, visited or not
+    if (vx >= 470 && vx <= 632) {
+      const rows = atlasPoiRows();
+      const hit = rows.find(r => vy >= r.y0 && vy <= r.y1);
+      if (hit) {
+        const ri = FT_NODES.findIndex(nn => nn.id === hit.region);
+        if (ri >= 0) {
+          if (state.ftSel === ri) pressed.add('KeyE');
+          else { state.ftSel = ri; audio.sfx('pickup'); }
+          return;
+        }
+      }
+    }
     const z2 = state.ftZoom || 1;
     const mpX = (vx - 320) / z2 + (state.ftPan ? state.ftPan.x : 320);
     const mpY = (vy - 160) / z2 + (state.ftPan ? state.ftPan.y : 180);
@@ -977,6 +990,34 @@ const FT_NODES = [
   { id: 'ac', x: 416, y: 282, dx: 300, dy: 250, name: 'Atlantic City', flavor: 'AC EXPRESSWAY', desc: 'neon, high-roller slots, the loan shark' }
 ];
 
+// every room worth remembering, grouped by region — the atlas right rail
+const ATLAS_POIS = [
+  ['hub', 'NORTH CALDWELL', [
+    ['house', "Tony's House"], ['vesuvio', 'Vesuvio'], ['satriale', "Satriale's"], ['club', 'Bada Bing'], ['diner', 'Endgame Diner'], ['greengrove', 'Green Grove']
+  ]],
+  ['nyc', 'MANHATTAN', [
+    ['monks', "Monk's Café"], ['soup', 'Soup Stand'], ['apartment', "Jerry's"], ['yankees', 'Yankees Office'], ['bodega', 'Bodega'], ['slice', "Ray's Pizza"], ['dragon', 'Golden Dragon'], ['cinema', 'Paragon'], ['dmv', 'the DMV']
+  ]],
+  ['queens', 'QUEENS', [['costanza', 'Costanza House']]],
+  ['meadow', 'MEADOWLANDS', [['meadow', 'the Track']]],
+  ['pines', 'PINE BARRENS', [['cabin', 'the Cabin']]],
+  ['shore', 'THE SHORE', [['taffy', "Salty's Taffy"]]],
+  ['ac', 'ATLANTIC CITY', [['casino', 'the Dunes']]]
+];
+function atlasPoiRows() {
+  // fixed layout — x 474-632, rows start y 46, 10px per row, group headers 12px
+  const rows = [];
+  let y = 44;
+  for (const [region, label, places] of ATLAS_POIS) {
+    y += 11;
+    for (const [scene, name] of places) {
+      rows.push({ y0: y, y1: y + 9, scene, name, region });
+      y += 9;
+    }
+  }
+  return rows;
+}
+
 function ftTransform() {
   const selN = FT_NODES[state.ftSel];
   const wantZ = selN != null && typeof state.ftSel === 'number' ? 1.9 : 1;
@@ -1143,6 +1184,48 @@ function drawFastTravel() {
     ctx.fillText(same ? 'YOU ARE HERE' : ('DRIVE TO ' + selNode.name.toUpperCase() + ' ▸'), 320, by2 + 20);
     ctx.textAlign = 'left';
   }
+  // right rail — the places you know, greyed until you've walked through their doors
+  ctx.fillStyle = 'rgba(6,10,18,.82)';
+  ctx.fillRect(470, 30, 162, 282);
+  ctx.strokeStyle = '#d4a017';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(470, 30, 162, 282);
+  ctx.font = 'bold 9px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd23e';
+  ctx.fillText('PLACES', 551, 41);
+  ctx.textAlign = 'left';
+  const unlocked = state.unlocked || {};
+  for (const row of atlasPoiRows()) {
+    if (row.y0 - 10 > 46 && ATLAS_POIS.some(([, l]) => l && row.y0 % 22 === 6)) { /* spacing already handled in layout */ }
+    const been = unlocked[row.scene] || (state.scene === row.scene);
+    ctx.font = '7px monospace';
+    ctx.fillStyle = been ? '#e8e2c8' : '#5a6274';
+    ctx.fillText((been ? '▸ ' : '· ') + row.name, 476, row.y0 + 7);
+  }
+  // group labels — drawn over the gaps the layout leaves
+  ctx.font = 'bold 7px monospace';
+  let gy = 44;
+  for (const [, label, places] of ATLAS_POIS) {
+    ctx.fillStyle = '#8fb8ff';
+    ctx.fillText(label, 476, gy + 9);
+    gy += 11 + places.length * 9;
+  }
+  // pan arrows — when zoomed, the edges admit there's more map
+  if ((state.ftZoom || 1) > 1.15) {
+    const ap = (Math.sin(state.time * 4) + 1) / 2;
+    ctx.fillStyle = `rgba(255,230,160,${.4 + ap * .4})`;
+    const arrows = [[320, 34, 0, -1], [320, 302, 0, 1], [12, 168, -1, 0], [462, 168, 1, 0]];
+    for (const [ax, ay, dx, dy] of arrows) {
+      ctx.beginPath();
+      ctx.moveTo(ax + dx * 8 - dy * 5, ay + dy * 8 - dx * 5);
+      ctx.lineTo(ax + dx * 8 + dy * 5, ay + dy * 8 + dx * 5);
+      ctx.lineTo(ax - dx * 2, ay - dy * 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
   // close button — big, labeled, impossible to miss
   ctx.fillStyle = 'rgba(180,40,40,.9)';
   ctx.fillRect(8, 6, 44, 24);
