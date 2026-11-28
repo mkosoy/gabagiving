@@ -13523,7 +13523,10 @@ function drawExitRoadMarks() {
     if (/Leave|Exit|back inside/i.test(lbl)) continue;
     // regional exits live at the scene edges — anything mid-map with an arrow is not a road sign
     const edgeX = it.x + it.w / 2;
-    if (!(edgeX < 80 || edgeX > scene.w - 80)) continue;
+    const edgeY = it.y + it.h / 2;
+    const atSide = edgeX < 80 || edgeX > scene.w - 80;
+    const atBottom = edgeY > scene.h - 70;
+    if (!atSide && !atBottom) continue;
     const dirRight = lbl.includes('→');
     // destination: prefer text after a colon, else strip arrows and filler words
     let dest = lbl.replace(/[→←]/g, '').trim();
