@@ -152,7 +152,7 @@ canvas.addEventListener('pointerdown', (e) => {
     if (vx >= 236 && vx <= 404 && vy >= 316 && vy <= 346) { pressed.add('KeyE'); return; }
     for (let ni = 0; ni < FT_NODES.length; ni++) {
       const n = FT_NODES[ni];
-      if (Math.hypot(vx - n.x, vy - n.y) < 30) {
+      if (Math.hypot(vx - n.x, vy - n.y) < 42) {
         if (state.ftSel === ni) pressed.add('KeyE');
         else { state.ftSel = ni; audio.sfx('pickup'); }
         return;
