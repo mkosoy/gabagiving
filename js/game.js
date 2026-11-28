@@ -13893,6 +13893,10 @@ function drawObjectiveArrow() {
 const RADIO_STATIONS = ['drive', 'nyc', 'club', 'rome', 'dream', 'scanner'];
 const RADIO_NAMES = ['WBPM 88.1 — the drive mix', 'WNYC — traffic & smooth', 'WBING — club classics', 'WROME — amore hour', 'WPINE — late night static', 'WSCAN — police band (illegal receiver)'];
 function startCarRadio() {
+  if (!state.flags.driveHintShown) {
+    state.flags.driveHintShown = true;
+    setTimeout(() => toast(usingTouchControls ? 'Stick steers — hold a direction to build speed · A gets out · ♪ is the radio · F honks' : 'Arrows steer — hold a direction to build speed · E gets out · R is the radio · F honks'), 1200);
+  }
   if (typeof state.carRadio !== 'number') state.carRadio = 0;
   audio.setMusic(RADIO_STATIONS[state.carRadio]);
   spawnEffect(state.player.x + 8, state.player.y - 22, '♪ ' + RADIO_NAMES[state.carRadio], '#8ffff2');
