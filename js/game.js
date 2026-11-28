@@ -9098,7 +9098,7 @@ function drawTransit() {
   px(ctx, 0, 0, 640, 416, '#060608');
   if (!tr) return;
   const speed = 1 + Math.sin(tr.t * 2) * .1;
-  // tunnel walls with perspective
+  // tunnel walls with perspective — tiled, grimy, streaking past
   ctx.fillStyle = '#141210';
   ctx.beginPath();
   ctx.moveTo(0, 0); ctx.lineTo(240, 140); ctx.lineTo(240, 300); ctx.lineTo(0, 416); ctx.closePath();
@@ -9106,6 +9106,38 @@ function drawTransit() {
   ctx.beginPath();
   ctx.moveTo(640, 0); ctx.lineTo(400, 140); ctx.lineTo(400, 300); ctx.lineTo(640, 416); ctx.closePath();
   ctx.fill();
+  // wall tiles whipping by — horizontal bands scrolling toward the viewer
+  for (let i = 0; i < 7; i++) {
+    const k = ((tr.t * 1.9 * speed + i / 7) % 1);
+    const y = 140 + k * 240;
+    const t2 = 1 + k * 3;
+    const c = i % 2 ? 'rgba(120,104,70,.34)' : 'rgba(96,84,58,.34)';
+    // left wall band
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(0, y + k * 40);
+    ctx.lineTo(240 - k * 8, y);
+    ctx.lineTo(240 - k * 8, y + 6 * t2);
+    ctx.lineTo(0, y + k * 40 + 9 * t2);
+    ctx.closePath();
+    ctx.fill();
+    // right wall band
+    ctx.beginPath();
+    ctx.moveTo(640, y + k * 40);
+    ctx.lineTo(400 + k * 8, y);
+    ctx.lineTo(400 + k * 8, y + 6 * t2);
+    ctx.lineTo(640, y + k * 40 + 9 * t2);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // the occasional tunnel sign zipping past
+  const sk = (tr.t * .9) % 1;
+  if (sk > .3 && sk < .7) {
+    const sy2 = 150 + sk * 200;
+    const sw = 30 + sk * 90;
+    ctx.fillStyle = `rgba(31,92,52,${sk + .3})`;
+    ctx.fillRect(320 - sw / 2, sy2 - 60, sw, 14 + sk * 10);
+  }
   // road
   ctx.fillStyle = '#232028';
   ctx.beginPath();
@@ -13835,6 +13867,35 @@ function drawDrive() {
   const shakeX = d.shake ? (Math.random() - .5) * 6 : 0;
   ctx.save();
   ctx.translate(shakeX, 0);
+  const inTunnel = /TUNNEL/i.test(d.flavor || '');
+  if (inTunnel) {
+    // the tube — tiled walls, sodium lights whipping overhead, no sky at all
+    px(ctx, 0, 0, W, H, '#141210');
+    for (let ty = 0; ty < H; ty += 12) {
+      px(ctx, 0, ty, 130, 11, ty % 24 ? '#3a3428' : '#433c2e');
+      px(ctx, 510, ty, 130, 11, ty % 24 ? '#3a3428' : '#433c2e');
+    }
+    px(ctx, 118, 0, 14, H, '#2a251c');
+    px(ctx, 508, 0, 14, H, '#2a251c');
+    for (let i = 0; i < 6; i++) {
+      const y = ((i * 100 + d.road * 1.1) % 460) - 50;
+      px(ctx, 140, y, 14, 5, '#ffd98a');
+      px(ctx, 486, y, 14, 5, '#ffd98a');
+      ctx.save();
+      ctx.globalAlpha = .12;
+      ctx.fillStyle = '#ffd98a';
+      ctx.beginPath();
+      ctx.ellipse(147, y + 20, 30, 22, 0, 0, Math.PI * 2);
+      ctx.ellipse(493, y + 20, 30, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    const sy = ((d.road * .5) % 800) - 100;
+    if (sy > -40 && sy < H) {
+      px(ctx, 200, sy, 240, 30, '#1f5c34');
+      outlineText(ctx, 'HOLLAND TUNNEL — NO HONKING', 320, sy + 10, '#fff', 8, 'center');
+    }
+  } else {
   // sky strip with distant NYC skyline scrolling very slowly
   px(ctx, 0, 0, W, H, '#7c8c58');
   const skyOff = (d.road * .06) % 640;
@@ -13887,6 +13948,7 @@ function drawDrive() {
       px(ctx, left ? 120 : 516, y + 12, 5, 10, '#4a3226');
       px(ctx, left ? 116 : 512, y + 8, 13, 8, '#8a2f2f');
     }
+  }
   }
   // road with asphalt speckle — 4 lanes
   px(ctx, 170, 0, 300, H, '#4c4f55');
