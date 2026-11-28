@@ -152,6 +152,7 @@ html, body {
 
 body.overlayOpen #stripCol, body.overlayOpen #stickZone, body.overlayOpen #touchButtons { visibility: hidden; }
 body.mapOpen #stickZone, body.mapOpen #touchButtons { visibility: hidden; }
+body.mapOpen #menuBtn, body.mapOpen #muteBtn, body.mapOpen #helpBtn, body.mapOpen #portraitDash { visibility: hidden; }
 
 body.titleMode #stickZone, body.titleMode #touchButtons { visibility: hidden; }
 
