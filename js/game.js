@@ -995,10 +995,11 @@ function drawFastTravel() {
     ctx.font = (sel ? 'bold ' : '') + '9px monospace';
     ctx.textAlign = 'center';
     const tw = ctx.measureText(label).width;
+    const lx = Math.max(tw / 2 + 6, Math.min(634 - tw / 2, n.x));
     ctx.fillStyle = 'rgba(6,10,18,.72)';
-    ctx.fillRect(n.x - tw / 2 - 3, n.y - 22, tw + 6, 11);
+    ctx.fillRect(lx - tw / 2 - 3, n.y - 22, tw + 6, 11);
     ctx.fillStyle = sel || here ? '#fff3c4' : '#ddd';
-    ctx.fillText(label, n.x, n.y - 13);
+    ctx.fillText(label, lx, n.y - 13);
   });
 
   // active mission objective pulses on the atlas
@@ -4023,7 +4024,7 @@ function updateExplore(dt) {
   } else if (state.mugger) { state.mugger = null; state.muggerT = 40; }
   if (state.scene === 'hub' && state.flags.freeRoam && !state.flags.mapHintShown) {
     state.flags.mapHintShown = true;
-    toast(usingTouchControls ? 'MENU → World map — tap a place twice to drive there.' : 'Press T for the Garden State map — click anywhere to drive there.');
+    toast(usingTouchControls ? 'Tap the gold MAP widget — the atlas opens, tap a town, hit DRIVE.' : 'Tap the gold MAP widget (or press T) — the atlas opens, tap a town, hit DRIVE.');
   }
   // the white van speaker guy — a New Jersey constant, like property taxes
   if (state.scene === 'hub' && state.vanHere === undefined) state.vanHere = Math.random() < .5;
