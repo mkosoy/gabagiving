@@ -134,7 +134,7 @@ canvas.addEventListener('pointerdown', (e) => {
     const vx = (e.clientX - rect.left) / rect.width * W;
     const vy = (e.clientY - rect.top) / rect.height * H;
     const hasMini = ['hub', 'nyc', 'pines', 'shore', 'ac', 'meadow', 'queens'].includes(state.scene);
-    const chipHit = vx >= 8 && vx <= 124 && vy >= 88 && vy <= (hasMini ? 140 : 108);
+    const chipHit = vx >= 8 && vx <= 124 && vy >= 88 && vy <= 108;
     if (chipHit) {
       state.flags.mapChipSeen = true;
       state.mode = 'fasttravel';
@@ -150,9 +150,12 @@ canvas.addEventListener('pointerdown', (e) => {
     if (vx <= 52 && vy <= 34) { state.mode = state.dialog ? 'dialogue' : 'explore'; pressed.clear(); audio.sfx('denied'); return; }
     // the big DRIVE button
     if (vx >= 236 && vx <= 404 && vy >= 316 && vy <= 346) { pressed.add('KeyE'); return; }
+    const z2 = state.ftZoom || 1;
+    const mpX = (vx - 320) / z2 + (state.ftPan ? state.ftPan.x : 320);
+    const mpY = (vy - 160) / z2 + (state.ftPan ? state.ftPan.y : 180);
     for (let ni = 0; ni < FT_NODES.length; ni++) {
       const n = FT_NODES[ni];
-      if (Math.hypot(vx - n.x, vy - n.y) < 42) {
+      if (Math.hypot(mpX - n.x, mpY - n.y) < 42) {
         if (state.ftSel === ni) pressed.add('KeyE');
         else { state.ftSel = ni; audio.sfx('pickup'); }
         return;
@@ -160,10 +163,10 @@ canvas.addEventListener('pointerdown', (e) => {
     }
     // tapped the map itself — the atlas has opinions
     audio.sfx('blip');
-    if (vx > 500) toast("That's the ocean. Even Newman knows you can't drive there.");
-    else if (vx > 455 && vy < 90) toast('Manhattan — tap the pin, not the skyline.');
-    else if (vy > 300) toast('South of there is Delaware. Nobody wants that.');
-    else if (vx < 200) toast('Pennsylvania. You hear banjos. You keep driving.');
+    if (mpX > 500) toast("That's the ocean. Even Newman knows you can't drive there.");
+    else if (mpX > 455 && mpY < 90) toast('Manhattan — tap the pin, not the skyline.');
+    else if (mpY > 300) toast('South of there is Delaware. Nobody wants that.');
+    else if (mpX < 200) toast('Pennsylvania. You hear banjos. You keep driving.');
     else toast('Pine trees as far as the eye can see. The Jersey Devil can keep them.');
     return;
   }
@@ -941,10 +944,38 @@ const FT_NODES = [
   { id: 'ac', x: 416, y: 282, dx: 300, dy: 250, name: 'Atlantic City', flavor: 'AC EXPRESSWAY', desc: 'neon, high-roller slots, the loan shark' }
 ];
 
+function ftTransform() {
+  const selN = FT_NODES[state.ftSel];
+  const wantZ = selN != null && typeof state.ftSel === 'number' ? 1.9 : 1;
+  if (state.ftZoom == null) state.ftZoom = 1;
+  state.ftZoom += (wantZ - state.ftZoom) * .12;
+  if (!state.ftPan) state.ftPan = { x: 320, y: 180 };
+  if (selN) {
+    state.ftPan.x += (selN.x - state.ftPan.x) * .12;
+    state.ftPan.y += (selN.y - state.ftPan.y) * .12;
+  }
+  const pv = moveInput();
+  if ((pv.x || pv.y) && state.ftZoom > 1.1) {
+    state.ftPan.x += pv.x * 3.2;
+    state.ftPan.y += pv.y * 3.2;
+  }
+  state.ftPan.x = Math.max(120, Math.min(520, state.ftPan.x));
+  state.ftPan.y = Math.max(70, Math.min(290, state.ftPan.y));
+  return { z: state.ftZoom, px: state.ftPan.x, py: state.ftPan.y };
+}
+
 function drawFastTravel() {
   // the painted Garden State atlas
+  const ft = ftTransform();
   ctx.fillStyle = '#0a0f16';
   ctx.fillRect(0, 0, 640, 360);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(4, 4, 632, 308);
+  ctx.clip();
+  ctx.translate(320, 160);
+  ctx.scale(ft.z, ft.z);
+  ctx.translate(-ft.px, -ft.py);
   if (sceneArt.map && sceneArt.map.complete && sceneArt.map.naturalWidth) {
     ctx.drawImage(sceneArt.map, 0, 0, 640, 360);
     ctx.fillStyle = 'rgba(6,10,18,.25)';
@@ -1038,6 +1069,10 @@ function drawFastTravel() {
       }
     }
   }
+
+  ctx.restore();
+
+  ctx.restore();
 
   // header + footer backing bar
   ctx.fillStyle = 'rgba(6,10,18,.78)';
@@ -13502,7 +13537,7 @@ function drawMapChip() {
   // outdoor scenes get the live minimap in its body; indoors it's the doorway chip alone.
   if (!state.flags.freeRoam || state.mode !== 'explore' || state.dialog) return;
   const hasMini = ['hub', 'nyc', 'pines', 'shore', 'ac', 'meadow', 'queens'].includes(state.scene);
-  const bx = 8, by = 88, bw = 116, bh = hasMini ? 52 : 20;
+  const bx = 8, by = 88, bw = 116, bh = 20;
   ctx.save();
   ctx.globalAlpha = .92;
   drawPanel(bx, by, bw, 16, '#14203c', '#ffd34f');
@@ -13511,7 +13546,7 @@ function drawMapChip() {
   if (pulse) {
     ctx.strokeStyle = `rgba(255,210,62,${.35 + pulse * .5})`;
     ctx.lineWidth = 2;
-    ctx.strokeRect(bx - 2, by - 2, bw + 4, (hasMini ? 52 : 20) + 4);
+    ctx.strokeRect(bx - 2, by - 2, bw + 4, 24);
   }
   outlineText(ctx, 'MAP — tap to travel ▸', bx + bw / 2, by + 5, '#ffe78a', 7, 'center');
 }
@@ -13735,7 +13770,6 @@ function drawWorld() {
   ctx.restore();
   drawObjectiveArrow();
   drawMapChip();
-  drawMinimap();
   drawMissionHud();
   drawToast();
   drawBeacon();
