@@ -151,3 +151,4 @@ html, body {
 }
 
 body.overlayOpen #stripCol { visibility: hidden; }
+body.mapOpen #stickZone, body.mapOpen #touchButtons { visibility: hidden; }

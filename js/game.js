@@ -128,14 +128,31 @@ window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 window.addEventListener('pointerdown', () => audio.unlock(), { passive: true });
 canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') usingTouchControls = true;
+  // MAP chip + minimap taps open the big atlas — the doorway everyone can find
+  if (state.mode === 'explore' && state.flags.freeRoam && !state.dialog) {
+    const rect = canvas.getBoundingClientRect();
+    const vx = (e.clientX - rect.left) / rect.width * W;
+    const vy = (e.clientY - rect.top) / rect.height * H;
+    const hasMini = ['hub', 'nyc', 'pines', 'shore', 'ac', 'meadow', 'queens'].includes(state.scene);
+    const chipHit = vx >= 8 && vx <= 124 && vy >= 88 && vy <= (hasMini ? 140 : 108);
+    if (chipHit) {
+      state.flags.mapChipSeen = true;
+      state.mode = 'fasttravel';
+      if (typeof state.ftSel !== 'number') state.ftSel = 0;
+      audio.sfx('pickup');
+      return;
+    }
+  }
   if (state.mode === 'fasttravel') {
     const rect = canvas.getBoundingClientRect();
     const vx = (e.clientX - rect.left) / rect.width * W;
     const vy = (e.clientY - rect.top) / rect.height * H;
     if (vx <= 52 && vy <= 34) { state.mode = state.dialog ? 'dialogue' : 'explore'; pressed.clear(); audio.sfx('denied'); return; }
+    // the big DRIVE button
+    if (vx >= 236 && vx <= 404 && vy >= 316 && vy <= 346) { pressed.add('KeyE'); return; }
     for (let ni = 0; ni < FT_NODES.length; ni++) {
       const n = FT_NODES[ni];
-      if (Math.hypot(vx - n.x, vy - n.y) < 24) {
+      if (Math.hypot(vx - n.x, vy - n.y) < 30) {
         if (state.ftSel === ni) pressed.add('KeyE');
         else { state.ftSel = ni; audio.sfx('pickup'); }
         return;
@@ -929,6 +946,22 @@ function drawFastTravel() {
   ctx.lineWidth = 2;
   ctx.strokeRect(4, 4, 632, 352);
 
+  // faint routes connecting the state — the atlas reads as a network, not a scatter
+  const ROUTES = [['hub','nyc'],['hub','meadow'],['meadow','nyc'],['nyc','queens'],['hub','pines'],['pines','shore'],['shore','ac'],['meadow','queens']];
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,230,160,.28)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 4]);
+  ROUTES.forEach(([a, b]) => {
+    const na = FT_NODES.find((n) => n.id === a), nb = FT_NODES.find((n) => n.id === b);
+    if (!na || !nb) return;
+    ctx.beginPath();
+    ctx.moveTo(na.x, na.y);
+    ctx.lineTo(nb.x, nb.y);
+    ctx.stroke();
+  });
+  ctx.restore();
+
   // region nodes
   FT_NODES.forEach((n, i) => {
     const sel = i === (state.ftSel || 0);
@@ -941,22 +974,32 @@ function drawFastTravel() {
       ctx.arc(n.x, n.y, 13 + pulse * 3, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.fillStyle = here ? '#3a6' : sel ? '#ffd23e' : '#c33';
+    // map-pin teardrop — reads as a destination, not a dot
+    const pinC = here ? '#3fae6a' : sel ? '#ffd23e' : '#c0392b';
+    const pr = sel ? 8 : 6.5;
+    ctx.fillStyle = pinC;
     ctx.beginPath();
-    ctx.arc(n.x, n.y, sel ? 7 : 5.5, 0, Math.PI * 2);
+    ctx.arc(n.x, n.y - 3, pr, Math.PI * .85, Math.PI * .15, false);
+    ctx.lineTo(n.x, n.y + pr * 1.5);
+    ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = '#000';
     ctx.lineWidth = 1.5;
     ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(n.x, n.y - 3, pr * .42, 0, Math.PI * 2);
+    ctx.fill();
     // label backing for readability over the painted map
     const label = n.name + (here ? '  ★ you are here' : '');
     ctx.font = (sel ? 'bold ' : '') + '9px monospace';
     ctx.textAlign = 'center';
     const tw = ctx.measureText(label).width;
+    const lx = Math.max(tw / 2 + 6, Math.min(634 - tw / 2, n.x));
     ctx.fillStyle = 'rgba(6,10,18,.72)';
-    ctx.fillRect(n.x - tw / 2 - 3, n.y - 22, tw + 6, 11);
+    ctx.fillRect(lx - tw / 2 - 3, n.y - 22, tw + 6, 11);
     ctx.fillStyle = sel || here ? '#fff3c4' : '#ddd';
-    ctx.fillText(label, n.x, n.y - 13);
+    ctx.fillText(label, lx, n.y - 13);
   });
 
   // active mission objective pulses on the atlas
@@ -992,7 +1035,7 @@ function drawFastTravel() {
   ctx.fillStyle = '#ffd23e';
   ctx.font = 'bold 13px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('THE GARDEN STATE — THANKSGIVING EVE', 320, 17);
+  ctx.fillText('THE GARDEN STATE — THANKSGIVING EVE', 232, 17);
   const cur = FT_NODES[state.ftSel || 0];
   if (cur) {
     ctx.fillStyle = '#9ab';
@@ -1004,10 +1047,34 @@ function drawFastTravel() {
   ctx.fillStyle = '#888';
   ctx.font = '8px monospace';
   ctx.textAlign = 'left';
-  ctx.fillText(usingTouchControls ? 'tap a place twice to drive there' : '↑↓ or CLICK choose · E travel · T close', 12, 344);
-  // touch close button — top right
-  ctx.fillStyle = 'rgba(180,40,40,.85)';
-  ctx.fillRect(10, 8, 34, 22);
+  if (!(usingTouchControls || state.flags.mapChipSeen)) ctx.fillText('↑↓ or CLICK choose · E travel · T close', 12, 344);
+  // the big obvious travel button — nobody has to guess how this works
+  const selNode = FT_NODES[state.ftSel || 0];
+  if (selNode) {
+    const same = selNode.id === state.scene;
+    const bw2 = 168, bh2 = 30, bx2 = 320 - bw2 / 2, by2 = 316;
+    ctx.fillStyle = same ? 'rgba(90,96,110,.9)' : 'rgba(46,130,72,.95)';
+    ctx.fillRect(bx2, by2, bw2, bh2);
+    ctx.strokeStyle = '#ffd34f';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx2, by2, bw2, bh2);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(same ? 'YOU ARE HERE' : ('DRIVE TO ' + selNode.name.toUpperCase() + ' ▸'), 320, by2 + 20);
+    ctx.textAlign = 'left';
+  }
+  // close button — big, labeled, impossible to miss
+  ctx.fillStyle = 'rgba(180,40,40,.9)';
+  ctx.fillRect(8, 6, 44, 24);
+  ctx.strokeStyle = '#ffd34f';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(8, 6, 44, 24);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 10px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('✕', 30, 22);
+  ctx.textAlign = 'left';
   ctx.strokeStyle = '#fff';
   ctx.strokeRect(10, 8, 34, 22);
   ctx.fillStyle = '#fff';
@@ -1044,19 +1111,23 @@ function drawExitHints() {
 
 function drawHelp() {
   if (!state.help) return;
-  drawPanel(150, 64, 340, 196, '#121a35', '#e8e2c8');
-  outlineText(ctx, 'CONTROLS', 320, 78, '#ffd34f', 12, 'center');
-  outlineText(ctx, 'Move: WASD / Arrow keys / touch stick', 174, 104, '#fff', 9);
-  outlineText(ctx, 'Interact / advance: E, Space, Enter, or A', 174, 122, '#fff', 9);
-  outlineText(ctx, 'Minigames: use the same action button', 174, 140, '#fff', 9);
-  outlineText(ctx, 'B switches Tony / George in free roam', 174, 158, '#fff', 9);
-  outlineText(ctx, 'F: PUNCH people (some fight back!) · horn in cars', 174, 170, '#ffe78a', 9);
-  outlineText(ctx, 'Shift / RUN button: sprint · mattress at home hides cash from busted fines', 174, 182, '#fff', 9);
-  outlineText(ctx, 'MENU: world map · cell phone jobs · open world anytime', 174, 194, '#fff', 9);
-  outlineText(ctx, 'H or ? toggles this card — cheats exist. Type them.', 174, 206, '#fff', 9);
+  drawPanel(150, 52, 340, 236, '#121a35', '#e8e2c8');
+  outlineText(ctx, 'CONTROLS', 320, 66, '#ffd34f', 12, 'center');
+  const rows = [
+    ['Move: WASD / Arrow keys / touch stick', '#fff', 9],
+    ['Interact / advance: E, Space, Enter, or A', '#fff', 9],
+    ['Minigames: use the same action button', '#fff', 9],
+    ['B switches Tony / George in free roam', '#fff', 9],
+    ['F: PUNCH people (some fight back!) · horn in cars', '#ffe78a', 9],
+    ['Shift / RUN button: sprint · mattress at home hides cash', '#fff', 9],
+    ['MAP widget / mini-map / T key: the big Garden State atlas', '#ffe78a', 9],
+    ['— tap a town, hit the green button, you drive there', '#ffe78a', 8],
+    ['MENU: world map · cell phone jobs · open world anytime', '#d8deef', 8]
+  ];
+  rows.forEach(([t, c, s], i) => outlineText(ctx, t, 174, 92 + i * 17, c, s));
   const st = state.stats;
-  outlineText(ctx, `lifetime: ${st.punches || 0} punches · ${st.carsStolen || 0} cars borrowed · ${st.missions || 0} missions`, 320, 214, '#8fb8ff', 8, 'center');
-  outlineText(ctx, 'Click ? again to close', 320, 228, '#ffe78a', 8, 'center');
+  outlineText(ctx, `lifetime: ${st.punches || 0} punches · ${st.carsStolen || 0} cars borrowed · ${st.missions || 0} missions`, 320, 250, '#8fb8ff', 8, 'center');
+  outlineText(ctx, 'cheats exist. type them.  ·  click ? again to close', 320, 268, '#ffe78a', 8, 'center');
 }
 
 // ---------- Scene data ----------
@@ -3953,7 +4024,7 @@ function updateExplore(dt) {
   } else if (state.mugger) { state.mugger = null; state.muggerT = 40; }
   if (state.scene === 'hub' && state.flags.freeRoam && !state.flags.mapHintShown) {
     state.flags.mapHintShown = true;
-    toast(usingTouchControls ? 'MENU → World map — tap a place twice to drive there.' : 'Press T for the Garden State map — click anywhere to drive there.');
+    toast(usingTouchControls ? 'Tap the gold MAP widget — the atlas opens, tap a town, hit DRIVE.' : 'Tap the gold MAP widget (or press T) — the atlas opens, tap a town, hit DRIVE.');
   }
   // the white van speaker guy — a New Jersey constant, like property taxes
   if (state.scene === 'hub' && state.vanHere === undefined) state.vanHere = Math.random() < .5;
@@ -6342,8 +6413,8 @@ function enterHub(first = false) {
   state.mode = 'explore';
   objective('Free roam: choose a landmark');
   if (firstTime) startDialog([
-    { speaker: 'system', text: 'WELCOME TO THE OPEN WORLD. The F button PUNCHES people — some fight back, some drop wallets. A interacts. The stick moves. MENU has the world map, your cell phone (jobs), and your criminal record.' },
-    { speaker: 'system', text: 'People with a ! overhead are hiring. The pulsing beacon marks your current job. Everything else is yours to steal.' }
+    { speaker: 'system', text: 'WELCOME TO THE OPEN WORLD. See the little map in the corner? Tap it — or the gold MAP chip — and the big Garden State atlas opens. Tap a town, hit the green button, you drive there. That’s the whole trick to getting anywhere.' },
+    { speaker: 'system', text: 'A interacts with everything. F punches — some people fight back, some drop wallets. People with a ! overhead are hiring. The pulsing beacon marks your job. And the ? button up top brings these hints back anytime. Everything else — the cars, the casino, the ducks — is yours to discover.' }
   ]);
   if (first) {
     startDialog([
@@ -13310,9 +13381,27 @@ function drawBeacon() {
   ctx.restore();
 }
 
+function drawMapChip() {
+  // the map widget — a gold-headed panel pinned under the location label, always visible in the open world.
+  // outdoor scenes get the live minimap in its body; indoors it's the doorway chip alone.
+  if (!state.flags.freeRoam || state.mode !== 'explore' || state.dialog) return;
+  const hasMini = ['hub', 'nyc', 'pines', 'shore', 'ac', 'meadow', 'queens'].includes(state.scene);
+  const bx = 8, by = 88, bw = 116, bh = hasMini ? 52 : 20;
+  ctx.save();
+  ctx.globalAlpha = .92;
+  drawPanel(bx, by, bw, 16, '#14203c', '#ffd34f');
+  ctx.restore();
+  const pulse = !state.flags.mapChipSeen ? (Math.sin(state.time * 5) + 1) / 2 : 0;
+  if (pulse) {
+    ctx.strokeStyle = `rgba(255,210,62,${.35 + pulse * .5})`;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx - 2, by - 2, bw + 4, (hasMini ? 52 : 20) + 4);
+  }
+  outlineText(ctx, 'MAP — tap to travel ▸', bx + bw / 2, by + 5, '#ffe78a', 7, 'center');
+}
 function drawMinimap() {
-  if (!state.flags.freeRoam || !['hub', 'nyc', 'pines', 'shore', 'ac', 'meadow', 'queens'].includes(state.scene) || state.mode !== 'explore') return;
-  const mx = 8, my = H - 46, mw = 110, mh = 34;
+  if (!state.flags.freeRoam || !['hub', 'nyc', 'pines', 'shore', 'ac', 'meadow', 'queens'].includes(state.scene) || state.mode !== 'explore' || state.dialog) return;
+  const mx = 10, my = 106, mw = 112, mh = 34;
   const sceneW = state.scene === 'hub' ? 1280 : 768;
   const sx = mw / sceneW, sy = mh / 416;
   ctx.save();
@@ -13430,6 +13519,7 @@ function drawWorld() {
   drawEffects();
   ctx.restore();
   drawObjectiveArrow();
+  drawMapChip();
   drawMinimap();
   drawMissionHud();
   drawToast();
@@ -14294,6 +14384,11 @@ function update(dt) {
   if (state._overlayMode !== overlayMode) {
     state._overlayMode = overlayMode;
     document.body.classList.toggle('overlayOpen', overlayMode);
+  }
+  const mapMode = state.mode === 'fasttravel';
+  if (state._mapMode !== mapMode) {
+    state._mapMode = mapMode;
+    document.body.classList.toggle('mapOpen', mapMode);
   }
   state.time += dt;
   checkMissionHeatBreach();
