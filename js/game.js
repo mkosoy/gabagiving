@@ -11374,6 +11374,12 @@ function shoreInteractions() {
 }
 
 function drawPines() {
+  ambientChatter('pines', [
+    "…you hear that? …nothing. that\u2019s the problem…",
+    "…she said the pines don\u2019t forget…",
+    "…wrong turn. it\u2019s always one wrong turn…",
+    "…the devil\u2019s in the details. or the pines. one of those…",
+  ], 150, 600, 260);
   drawHighwaySign(40, 150, ['GSP NORTH', '← NORTH CALDWELL']);
   drawHighwaySign(620, 150, ['EXIT 88', 'THE SHORE →']);
   if (!drawSceneArt(sceneArt.pines, 768, 416)) px(ctx, 0, 0, 768, 416, '#2a3324');
@@ -11699,6 +11705,14 @@ function drawMonte() {
 }
 
 function drawNyc() {
+  ambientChatter('nyc', [
+    "…I\u2019m walking here!…",
+    '…twenty bucks for a slice? TWENTY?…',
+    "…the train\u2019s delayed again, what a shock…",
+    '…you see the parade balloon? thing was huge…',
+    "…nobody makes eye contact, it\u2019s the rules…",
+    '…pigeon just took my pretzel. whole pretzel…',
+  ], 120, 620, 250);
   if (!drawSceneArt(sceneArt.nyc, 768, 416)) {
     px(ctx, 0, 0, 768, 416, '#5a4a3a');
   }
