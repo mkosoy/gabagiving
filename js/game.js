@@ -126,6 +126,60 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 window.addEventListener('pointerdown', () => audio.unlock(), { passive: true });
+function resolveAtlasTap(vx, vy) {
+  // right-rail rows — tap a place to select its region, visited or not
+  if (vx >= 470 && vx <= 632) {
+    const rows = atlasPoiRows();
+    const hit = rows.find(r => vy >= r.y0 && vy <= r.y1);
+    if (hit) {
+      const ri = FT_NODES.findIndex(nn => nn.id === hit.region);
+      if (ri >= 0) {
+        if (state.ftSel === ri) pressed.add('KeyE');
+        else { state.ftSel = ri; state.ftManualPan = false; audio.sfx('pickup'); }
+        return;
+      }
+    }
+  }
+  const z2 = state.ftZoom || 1;
+  const mpX = (vx - 320) / z2 + (state.ftPan ? state.ftPan.x : 320);
+  const mpY = (vy - 160) / z2 + (state.ftPan ? state.ftPan.y : 180);
+  for (let ni = 0; ni < FT_NODES.length; ni++) {
+    const n = FT_NODES[ni];
+    if (Math.hypot(mpX - n.x, mpY - n.y) < 42) {
+      if (state.ftSel === ni) pressed.add('KeyE');
+      else { state.ftSel = ni; state.ftManualPan = false; audio.sfx('pickup'); }
+      return;
+    }
+  }
+  // tapped the map itself — the atlas has opinions
+  audio.sfx('blip');
+  if (mpX > 500) toast("That's the ocean. Even Newman knows you can't drive there.");
+  else if (mpX > 455 && mpY < 90) toast('Manhattan — tap the pin, not the skyline.');
+  else if (mpY > 300) toast('South of there is Delaware. Nobody wants that.');
+  else if (mpX < 200) toast('Pennsylvania. You hear banjos. You keep driving.');
+  else toast('Pine trees as far as the eye can see. The Jersey Devil can keep them.');
+}
+window.addEventListener('pointermove', (e) => {
+  const d = state._ftDrag;
+  if (!d || d.id !== e.pointerId || state.mode !== 'fasttravel') return;
+  const dx = e.clientX - d.cx, dy = e.clientY - d.cy;
+  if (!d.dragged && Math.hypot(dx, dy) > 9) d.dragged = true;
+  if (d.dragged && (state.ftZoom || 1) > 1.1) {
+    const rect = canvas.getBoundingClientRect();
+    const scale = rect.width / W;
+    const z = state.ftZoom || 1;
+    if (!state.ftPan) state.ftPan = { x: d.panX, y: d.panY };
+    state.ftPan.x = Math.max(120, Math.min(520, d.panX - dx / scale / z));
+    state.ftPan.y = Math.max(70, Math.min(290, d.panY - dy / scale / z));
+    state.ftManualPan = true;
+  }
+});
+window.addEventListener('pointerup', (e) => {
+  const d = state._ftDrag;
+  if (!d || d.id !== e.pointerId) return;
+  state._ftDrag = null;
+  if (!d.dragged && state.mode === 'fasttravel') resolveAtlasTap(d.vx, d.vy);
+});
 canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') usingTouchControls = true;
   // MAP chip + minimap taps open the big atlas — the doorway everyone can find
@@ -150,37 +204,8 @@ canvas.addEventListener('pointerdown', (e) => {
     if (vx <= 52 && vy <= 34) { state.mode = state.dialog ? 'dialogue' : 'explore'; pressed.clear(); audio.sfx('denied'); return; }
     // the big DRIVE button
     if (vx >= 236 && vx <= 404 && vy >= 316 && vy <= 346) { pressed.add('KeyE'); return; }
-    // right-rail rows — tap a place to select its region, visited or not
-    if (vx >= 470 && vx <= 632) {
-      const rows = atlasPoiRows();
-      const hit = rows.find(r => vy >= r.y0 && vy <= r.y1);
-      if (hit) {
-        const ri = FT_NODES.findIndex(nn => nn.id === hit.region);
-        if (ri >= 0) {
-          if (state.ftSel === ri) pressed.add('KeyE');
-          else { state.ftSel = ri; audio.sfx('pickup'); }
-          return;
-        }
-      }
-    }
-    const z2 = state.ftZoom || 1;
-    const mpX = (vx - 320) / z2 + (state.ftPan ? state.ftPan.x : 320);
-    const mpY = (vy - 160) / z2 + (state.ftPan ? state.ftPan.y : 180);
-    for (let ni = 0; ni < FT_NODES.length; ni++) {
-      const n = FT_NODES[ni];
-      if (Math.hypot(mpX - n.x, mpY - n.y) < 42) {
-        if (state.ftSel === ni) pressed.add('KeyE');
-        else { state.ftSel = ni; audio.sfx('pickup'); }
-        return;
-      }
-    }
-    // tapped the map itself — the atlas has opinions
-    audio.sfx('blip');
-    if (mpX > 500) toast("That's the ocean. Even Newman knows you can't drive there.");
-    else if (mpX > 455 && mpY < 90) toast('Manhattan — tap the pin, not the skyline.');
-    else if (mpY > 300) toast('South of there is Delaware. Nobody wants that.');
-    else if (mpX < 200) toast('Pennsylvania. You hear banjos. You keep driving.');
-    else toast('Pine trees as far as the eye can see. The Jersey Devil can keep them.');
+    // begin a potential drag — tap-vs-drag resolves on pointerup, so dragging never fires toasts or pins
+    state._ftDrag = { cx: e.clientX, cy: e.clientY, vx, vy, panX: state.ftPan ? state.ftPan.x : 320, panY: state.ftPan ? state.ftPan.y : 180, dragged: false, id: e.pointerId };
     return;
   }
   if (state.mode === 'title') {
@@ -1019,12 +1044,13 @@ function atlasPoiRows() {
 }
 
 function ftTransform() {
+  if (state._ftLastSel !== state.ftSel) { state._ftLastSel = state.ftSel; state.ftManualPan = false; }
   const selN = FT_NODES[state.ftSel];
   const wantZ = selN != null && typeof state.ftSel === 'number' ? 1.9 : 1;
   if (state.ftZoom == null) state.ftZoom = 1;
   state.ftZoom += (wantZ - state.ftZoom) * .12;
   if (!state.ftPan) state.ftPan = { x: 320, y: 180 };
-  if (selN) {
+  if (selN && !state.ftManualPan) {
     state.ftPan.x += (selN.x - state.ftPan.x) * .12;
     state.ftPan.y += (selN.y - state.ftPan.y) * .12;
   }
@@ -1032,6 +1058,7 @@ function ftTransform() {
   if ((pv.x || pv.y) && state.ftZoom > 1.1) {
     state.ftPan.x += pv.x * 3.2;
     state.ftPan.y += pv.y * 3.2;
+    if (Math.hypot(pv.x, pv.y) > .3) state.ftManualPan = true;
   }
   state.ftPan.x = Math.max(120, Math.min(520, state.ftPan.x));
   state.ftPan.y = Math.max(70, Math.min(290, state.ftPan.y));
