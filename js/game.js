@@ -14986,7 +14986,7 @@ function update(dt) {
         mtxt = 'FREE ROAM — tap MAP top-left to travel · want work? talk to the crew at the Bada Bing';
       }
       if (state.dialog) mtxt = '';
-      if (state.toastMsg && state.toastMsg.text && state.mode !== 'title') {
+      if (state.toastMsg && state.toastMsg.text && state.mode !== 'title' && !state.dialog) {
         mtxt = String(state.toastMsg.text) + (mtxt ? '\n\n' + mtxt : '');
       }
       if (pdM.textContent !== mtxt) pdM.textContent = mtxt;
