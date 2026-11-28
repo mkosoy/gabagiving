@@ -14986,6 +14986,9 @@ function update(dt) {
         mtxt = 'FREE ROAM — tap MAP top-left to travel · want work? talk to the crew at the Bada Bing';
       }
       if (state.dialog) mtxt = '';
+      if (state.toastMsg && state.toastMsg.text && state.mode !== 'title') {
+        mtxt = String(state.toastMsg.text) + (mtxt ? '\n\n' + mtxt : '');
+      }
       if (pdM.textContent !== mtxt) pdM.textContent = mtxt;
       const sceneNames = { hub: 'North Caldwell', nyc: 'Manhattan', queens: 'Queens', meadow: 'the Meadowlands', pines: 'Pine Barrens', shore: 'the Shore', ac: 'Atlantic City' };
       const loc = sceneNames[state.scene] || state.scene;
