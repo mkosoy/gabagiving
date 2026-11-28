@@ -171,10 +171,12 @@ canvas.addEventListener('pointerdown', (e) => {
     const rect = canvas.getBoundingClientRect();
     const vx = (e.clientX - rect.left) / rect.width * W;
     const vy = (e.clientY - rect.top) / rect.height * H;
-    if (vy >= 290 && vy <= 318 && vx >= 190 && vx <= 450) pressed.add('KeyO');
-    else if (loadSave() && vy >= 256 && vy <= 282 && vx >= 340) pressed.add('KeyC');
-    else if (loadSave() && vx >= W / 2) pressed.add('KeyC');
-    else pressed.add('KeyE');
+    const hasSaveT = !!loadSave();
+    const owY = hasSaveT ? 314 : 290;
+    if (vy >= owY && vy <= owY + 34 && vx >= 150 && vx <= 490) pressed.add('KeyO');
+    else if (hasSaveT && vy >= 246 && vy <= 280 && vx >= 150 && vx <= 490) pressed.add('KeyC');
+    else if (hasSaveT && vy >= 284 && vy <= 308 && vx >= 150 && vx <= 314) pressed.add('KeyE');
+    else if (!hasSaveT && vy >= 246 && vy <= 280 && vx >= 150 && vx <= 490) pressed.add('KeyE');
   } else if (state.mode === 'dialogue') pressed.add('KeyE');
   if (state.mode === 'ending') {
     const rect = canvas.getBoundingClientRect();
@@ -14277,24 +14279,32 @@ function drawTitle() {
   outlineText(ctx, 'TONY SOPRANO', W / 2, 164, '#ffd34f', 25, 'center');
   outlineText(ctx, 'THANKSGIVING', W / 2, 196, '#fff4c8', 28, 'center');
   outlineText(ctx, 'An open-world holiday misadventure', W / 2, 234, '#c8d7ff', 10, 'center');
-  const blink = Math.sin(state.time * 5) > 0;
   const hasSave = !!loadSave();
-  // stylized menu buttons
-  const bw = hasSave ? 172 : 220;
-  const bx1 = hasSave ? 128 : 210;
-  drawPanel(bx1, 256, bw, 26, '#12324a', '#8ffff2');
-  outlineText(ctx, hasSave ? 'NEW STORY  (E)' : 'START STORY  (E)', bx1 + bw / 2, 264, '#8ffff2', 9, 'center');
+  const key = (k) => usingTouchControls ? '' : `  (${k})`;
+  // two big unmistakable choices — story mode vs open world
+  const sPulse = (Math.sin(state.time * 3) + 1) / 2;
   if (hasSave) {
-    drawPanel(340, 256, 172, 26, '#3a2c10', '#ffe78a');
-    outlineText(ctx, 'CONTINUE  (C)', 340 + 86, 264, '#ffe78a', 9, 'center');
+    // returning player: continue is the hero button, gold and glowing
+    drawPanel(150, 246, 340, 34, '#3a2c10', '#ffe78a');
+    px(ctx, 154, 250, 332, 3, `rgba(255,231,138,${.3 + sPulse * .5})`);
+    outlineText(ctx, `▶ CONTINUE STORY${key('C')}`, 320, 252, '#ffe78a', 11, 'center');
+    outlineText(ctx, 'pick up where you left off — cash, missions and rewards saved', 320, 268, '#c9b169', 7, 'center');
+    drawPanel(150, 284, 164, 24, '#12324a', '#8ffff2');
+    outlineText(ctx, `NEW STORY${key('E')}`, 232, 290, '#8ffff2', 9, 'center');
+  } else {
+    drawPanel(150, 246, 340, 34, '#12324a', '#8ffff2');
+    px(ctx, 154, 250, 332, 3, `rgba(143,255,242,${.3 + sPulse * .5})`);
+    outlineText(ctx, `▶ STORY MODE${key('E')}`, 320, 252, '#8ffff2', 11, 'center');
+    outlineText(ctx, "Tony's Thanksgiving adventure — the full campaign", 320, 268, '#6fa89f', 7, 'center');
   }
-  const owPulse = (Math.sin(state.time * 3) + 1) / 2;
-  drawPanel(190, 290, 260, 28, '#2c1440', '#c993ff');
-  px(ctx, 194, 294, 252, 3, `rgba(201,147,255,${.3 + owPulse * .5})`);
-  outlineText(ctx, '★ OPEN WORLD  (O) ★', 320, 298, '#e3c2ff', 10, 'center');
-  outlineText(ctx, 'roam NJ + NY freely · all locations unlocked', 320, 322, '#9d8fc9', 7, 'center');
-  if (!hasSave) outlineText(ctx, 'Laptop: WASD/arrows + E · Mobile: touch stick + A', W / 2, 334, '#aeb8d8', 7, 'center');
-  outlineText(ctx, 'Unofficial parody fan game · original art and synthesized voices', W / 2, 342, '#777fa5', 7, 'center');
+  const owY = hasSave ? 314 : 290;
+  const owPulse = (Math.sin(state.time * 3 + 1) + 1) / 2;
+  drawPanel(150, owY, 340, 34, '#2c1440', '#c993ff');
+  px(ctx, 154, owY + 4, 332, 3, `rgba(201,147,255,${.3 + owPulse * .5})`);
+  outlineText(ctx, `★ OPEN WORLD${key('O')} ★`, 320, owY + 6, '#e3c2ff', 11, 'center');
+  outlineText(ctx, 'skip straight to roaming NJ + NY — every location unlocked', 320, owY + 22, '#9d8fc9', 7, 'center');
+  if (!hasSave) outlineText(ctx, 'progress and rewards save automatically', W / 2, 338, '#aeb8d8', 7, 'center');
+  outlineText(ctx, 'Unofficial parody fan game · original art and synthesized voices', W / 2, 350, '#777fa5', 7, 'center');
 }
 
 function drawEnding() {
@@ -14565,6 +14575,11 @@ function update(dt) {
   updateFares(dt);
   state.frameCount = (state.frameCount || 0) + 1;
   const overlayMode = ['menu', 'fasttravel', 'dialogue'].includes(state.mode);
+  const titleMode = ['title', 'ending'].includes(state.mode);
+  if (state._titleMode !== titleMode) {
+    state._titleMode = titleMode;
+    document.body.classList.toggle('titleMode', titleMode);
+  }
   if (state._overlayMode !== overlayMode) {
     state._overlayMode = overlayMode;
     document.body.classList.toggle('overlayOpen', overlayMode);
