@@ -1211,18 +1211,38 @@ function drawFastTravel() {
     ctx.fillText(label, 476, gy + 9);
     gy += 11 + places.length * 9;
   }
-  // pan arrows — when zoomed, the edges admit there's more map
+  // directional arrows — when zoomed, every off-screen region gets a labeled arrow at the edge
   if ((state.ftZoom || 1) > 1.15) {
     const ap = (Math.sin(state.time * 4) + 1) / 2;
-    ctx.fillStyle = `rgba(255,230,160,${.4 + ap * .4})`;
-    const arrows = [[320, 34, 0, -1], [320, 302, 0, 1], [12, 168, -1, 0], [462, 168, 1, 0]];
-    for (const [ax, ay, dx, dy] of arrows) {
+    const zz = state.ftZoom || 1;
+    const pan = state.ftPan || { x: 320, y: 180 };
+    const cx = 240, cy = 170;
+    for (const n of FT_NODES) {
+      const sx = (n.x - pan.x) * zz + 320, sy = (n.y - pan.y) * zz + 160;
+      if (sx > 30 && sx < 450 && sy > 30 && sy < 300) continue;
+      let dx = sx - cx, dy = sy - cy;
+      const len = Math.hypot(dx, dy) || 1;
+      dx /= len; dy /= len;
+      const ax = Math.max(26, Math.min(448, cx + dx * 205));
+      const ay = Math.max(42, Math.min(294, cy + dy * 118));
+      ctx.fillStyle = `rgba(255,230,160,${.5 + ap * .4})`;
       ctx.beginPath();
       ctx.moveTo(ax + dx * 8 - dy * 5, ay + dy * 8 - dx * 5);
       ctx.lineTo(ax + dx * 8 + dy * 5, ay + dy * 8 + dx * 5);
       ctx.lineTo(ax - dx * 2, ay - dy * 2);
       ctx.closePath();
       ctx.fill();
+      ctx.font = 'bold 7px monospace';
+      ctx.fillStyle = `rgba(255,230,160,${.7 + ap * .3})`;
+      const lx = ax + dx * 16, ly = ay + dy * 12;
+      const short = { hub: 'N CALDWELL', nyc: 'MANHATTAN', meadow: 'MEADOWLANDS', queens: 'QUEENS', pines: 'PINE BARRENS', shore: 'SHORE', ac: 'ATLANTIC CITY' }[n.id] || n.name.toUpperCase();
+      const tw = ctx.measureText(short).width;
+      ctx.fillStyle = 'rgba(6,10,18,.85)';
+      ctx.fillRect(lx - tw / 2 - 2, ly - 6, tw + 4, 9);
+      ctx.fillStyle = `rgba(255,230,160,${.7 + ap * .3})`;
+      ctx.textAlign = 'center';
+      ctx.fillText(short, lx, ly + 1);
+      ctx.textAlign = 'left';
     }
   }
 
