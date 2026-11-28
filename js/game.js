@@ -1630,6 +1630,17 @@ function blockedAt(x, y) {
   return colliders.some((c) => rectsOverlap(pr, c));
 }
 
+// first-time-in-region orientation — one toast per region per save, names the exits in plain terms
+const REGION_ORIENTATION = {
+  hub: 'North Caldwell — EAST on the main road leads to the Holland Tunnel & Manhattan · follow the painted arrows on the asphalt, or tap the MAP widget to jump anywhere.',
+  nyc: 'Manhattan — the subway and tunnel WEST take you back to Jersey · queens is a subway ride east.',
+  queens: "Queens — the Costanzas' turf. The subway WEST runs back to Manhattan.",
+  meadow: 'The Meadowlands — track, tailgates, and the west road back to the neighborhood.',
+  pines: 'The Pine Barrens — nothing out here but trees and what the trees remember. NORTH leads back to the Parkway.',
+  shore: 'The Shore — boardwalk, arcade, salt water taffy. The Parkway NORTH runs home · south end connects to AC.',
+  ac: 'Atlantic City — the Dunes is waiting. NORTH up the boardwalk leads back to the shore.',
+};
+
 function setScene(name, x, y) {
   state.scene = name;
   state.player.x = x;
@@ -1637,6 +1648,10 @@ function setScene(name, x, y) {
   if (state.unlocked) state.unlocked[name] = true;
   const scene = scenes[name];
   if (scene) audio.setMusic(scene.music);
+  if (state.flags && state.flags.freeRoam && REGION_ORIENTATION[name] && !state.flags['oriented_' + name]) {
+    state.flags['oriented_' + name] = true;
+    toast(REGION_ORIENTATION[name]);
+  }
   saveProgress();
 }
 
@@ -4450,7 +4465,7 @@ function updateExplore(dt) {
 }
 
 function toast(text) {
-  state.toastMsg = { text, t: 2.6 };
+  state.toastMsg = { text, t: 2.6 + Math.max(0, String(text).length - 60) * 0.045 };
   audio.sfx && audio.sfx('denied');
 }
 
