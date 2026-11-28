@@ -915,7 +915,7 @@ function drawToast() {
   if (line) lines.push(line);
   const h2 = 16 + lines.length * 13;
   const w2 = Math.min(600, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 30);
-  const y0 = 330 - h2 - ((state.flags.heat || 0) > 0.3 && state.flags.freeRoam ? 26 : 0);
+  const y0 = (state.mode === 'fasttravel' ? 296 : 330) - h2 - ((state.flags.heat || 0) > 0.3 && state.flags.freeRoam && state.mode !== 'fasttravel' ? 26 : 0);
   ctx.fillStyle = 'rgba(10,10,16,.88)';
   ctx.fillRect((640 - w2) / 2, y0, w2, h2);
   ctx.strokeStyle = '#d4a017';
