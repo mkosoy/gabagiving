@@ -723,7 +723,9 @@ function drawPanel(x, y, w, h, fill = '#151d3a', border = '#e8e2c8') {
 
 function drawObjective() {
   if (state.mode === 'title' || state.mode === 'ending') return;
+  if (state.flags.freeRoam && !state.mission) return; // the open world doesn't need a stale chore pinned to it
   const text = state.objective;
+  if (!text) return;
   const w = Math.min(330, 24 + text.length * 5.7);
   drawPanel(8, 8, w, 30, '#182448', '#c9c1a2');
   outlineText(ctx, '★ ' + text, 17, 17, '#ffe78a', 8);
@@ -13507,6 +13509,70 @@ function drawObjectiveArrow() {
   outlineText(ctx, `${Math.max(1, Math.round(dist / 40)) * 5}m`, ax, ay + 12, '#ffe78a', 6, 'center');
 }
 
+// painted road arrows — Jersey-style road paint marking every regional exit, readable from half a screen away
+function drawExitRoadMarks() {
+  if (!['hub', 'nyc', 'pines', 'shore', 'ac', 'meadow', 'queens'].includes(state.scene)) return;
+  const scene = scenes[state.scene];
+  if (!scene || typeof scene.interactions !== 'function') return;
+  let list;
+  try { list = scene.interactions(); } catch (e) { return; }
+  if (!Array.isArray(list)) return;
+  for (const it of list) {
+    const lbl = it.label || '';
+    if (!/[→←]/.test(lbl)) continue;
+    if (/Leave|Exit|back inside/i.test(lbl)) continue;
+    // regional exits live at the scene edges — anything mid-map with an arrow is not a road sign
+    const edgeX = it.x + it.w / 2;
+    if (!(edgeX < 80 || edgeX > scene.w - 80)) continue;
+    const dirRight = lbl.includes('→');
+    // destination: prefer text after a colon, else strip arrows and filler words
+    let dest = lbl.replace(/[→←]/g, '').trim();
+    const colon = dest.indexOf(':');
+    if (colon >= 0) dest = dest.slice(colon + 1).trim();
+    dest = dest.replace(/^(the|drive|subway|tunnel|west|east|north|south)\s+/i, '').trim();
+    if (!dest) continue;
+    dest = dest.toUpperCase().slice(0, 14);
+    const ax = it.x + it.w / 2 + (dirRight ? -26 : 26);
+    const ay = it.y + it.h / 2 + 10;
+    ctx.save();
+    ctx.globalAlpha = .78 + Math.sin(state.time * 2.4) * .12;
+    // chevrons pointing toward the exit
+    ctx.fillStyle = '#ffe9a0';
+    ctx.strokeStyle = 'rgba(0,0,0,.6)';
+    ctx.lineWidth = 2;
+    for (let c = 0; c < 2; c++) {
+      const cx0 = ax + (dirRight ? c * 10 : -c * 10);
+      ctx.beginPath();
+      if (dirRight) {
+        ctx.moveTo(cx0, ay - 8);
+        ctx.lineTo(cx0 + 9, ay);
+        ctx.lineTo(cx0, ay + 8);
+        ctx.lineTo(cx0 + 3, ay);
+      } else {
+        ctx.moveTo(cx0, ay - 8);
+        ctx.lineTo(cx0 - 9, ay);
+        ctx.lineTo(cx0, ay + 8);
+        ctx.lineTo(cx0 - 3, ay);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    // road-paint destination text beside the chevrons
+    ctx.globalAlpha = .85;
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = dirRight ? 'left' : 'right';
+    ctx.strokeStyle = 'rgba(0,0,0,.75)';
+    ctx.lineWidth = 3;
+    const tx = ax + (dirRight ? 24 : -24);
+    ctx.strokeText(dest, tx, ay + 4);
+    ctx.fillStyle = '#ffe9a0';
+    ctx.fillText(dest, tx, ay + 4);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
+}
+
 function drawParkedCars() {
   const spots = PARKED_CARS[state.scene];
   if (!spots) return;
@@ -13522,6 +13588,7 @@ function drawWorld() {
   ctx.save();
   ctx.translate(-Math.round(state.camera.x), -Math.round(state.camera.y));
   scene.draw();
+  drawExitRoadMarks();
   drawParkedCars();
   drawAmbient();
   drawSchemeProps();
@@ -13592,7 +13659,7 @@ function drawWorld() {
     const blink = (Math.sin(state.time * 3) + 1) / 2;
     drawPanel(W - 172, H - 26, 164, 20, '#182448', '#8ffff2');
     ctx.globalAlpha = .75 + blink * .25;
-    outlineText(ctx, `${usingTouchControls ? 'B' : 'B'}: switch to ${state.player.kind === 'george' ? 'Tony' : 'George'}`, W - 90, H - 20, '#8ffff2', 7, 'center');
+
     ctx.globalAlpha = 1;
   }
 }
@@ -14357,7 +14424,7 @@ function render() {
   else if (state.mode === 'produce') drawProduce();
   else if (state.mode === 'ending') drawEnding();
   else drawWorld();
-  if (state.mode === 'explore') drawExitHints();
+
 
   if (state.mode === 'menu') drawMenu();
   drawAtmosphere();
