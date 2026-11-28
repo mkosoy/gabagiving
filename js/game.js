@@ -158,6 +158,13 @@ canvas.addEventListener('pointerdown', (e) => {
         return;
       }
     }
+    // tapped the map itself — the atlas has opinions
+    audio.sfx('blip');
+    if (vx > 500) toast("That's the ocean. Even Newman knows you can't drive there.");
+    else if (vx > 455 && vy < 90) toast('Manhattan — tap the pin, not the skyline.');
+    else if (vy > 300) toast('South of there is Delaware. Nobody wants that.');
+    else if (vx < 200) toast('Pennsylvania. You hear banjos. You keep driving.');
+    else toast('Pine trees as far as the eye can see. The Jersey Devil can keep them.');
     return;
   }
   if (state.mode === 'title') {
