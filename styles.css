@@ -150,5 +150,7 @@ html, body {
   #rotateHint:not(.dismissed) { display: block; }
 }
 
-body.overlayOpen #stripCol { visibility: hidden; }
+body.overlayOpen #stripCol, body.overlayOpen #stickZone, body.overlayOpen #touchButtons { visibility: hidden; }
 body.mapOpen #stickZone, body.mapOpen #touchButtons { visibility: hidden; }
+
+body.titleMode #stickZone, body.titleMode #touchButtons { visibility: hidden; }
