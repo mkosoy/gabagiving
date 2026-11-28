@@ -2336,7 +2336,7 @@ function updateCop(dt) {
   }
   const p = state.player;
   const maxHeat = (state.flags.heat || 0) >= 4.5;
-  const speed = (p.inCar ? 150 : 120) * (maxHeat ? 1.3 : 1);
+  const speed = (p.inCar ? 150 : 88) * (maxHeat ? 1.25 : 1);
   for (const unit of [c, state.cop2].filter(Boolean)) {
     unit.flashT += dt;
     if ((unit.downT || 0) > 0) { unit.downT -= dt; continue; } // downed — counting stars, not collars
@@ -2356,7 +2356,7 @@ function updateCop(dt) {
     c1up ? Math.hypot(p.x - c.x, p.y - c.y) : 999,
     c2up ? Math.hypot(p.x - state.cop2.x, p.y - state.cop2.y) : 999
   );
-  if (nearD > 230) {
+  if (nearD > 190) {
     state.evadeT = (state.evadeT || 0) + dt;
     if (state.evadeT > 2 && state.evadeT < 2.2) spawnEffect(p.x + 8, p.y - 30, 'LOSING THEM…', '#9ac8ff');
     if (state.evadeT > 4) {
