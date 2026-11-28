@@ -811,6 +811,33 @@ function drawObjective() {
   outlineText(ctx, '★ ' + text, 17, 17, '#ffe78a', 8);
 }
 
+function drawWorkMarker(x, y) {
+  // the gold bubble of gainful employment — always visible, bobbing, unmissable
+  const bob = Math.sin(state.time * 3) * 2;
+  const yy = y + bob;
+  ctx.fillStyle = '#ffd23e';
+  ctx.beginPath();
+  ctx.arc(x, yy, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x - 3, yy + 5);
+  ctx.lineTo(x + 3, yy + 5);
+  ctx.lineTo(x, yy + 11);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#1a1206';
+  ctx.font = 'bold 10px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('!', x, yy + 4);
+  ctx.textAlign = 'left';
+}
+
+function silvioHasWork() {
+  const f = state.flags;
+  if (state.mission || !f.freeRoam) return false;
+  return (f.bigScoreDone && !f.soupSummitDone) || (f.sitDownDone && !f.bigScoreDone) || (f.soupSummitDone && !f.interventionDone) || (f.screenplayDone && !f.sitDownDone) || (f.bigMouthDone && !f.pineRunnerDone) || !!f.fixedRaceDone;
+}
+
 function drawPrompt(inter) {
   if (!inter || state.mode !== 'explore') return;
   const sx = Math.max(50, Math.min(W - 50, inter.x + inter.w / 2 - state.camera.x));
@@ -2379,7 +2406,7 @@ function drawHubEventProps() {
   // Newman loiters by the park fence awaiting couriers
   if (state.flags.freeRoam) {
     drawPerson(ctx, 552, 206, 'newman', 'down', state.frame * .5, {});
-    if (typeof nextMission === 'function' && nextMission() && !state.mission && Math.sin(state.time * 3) > 0) outlineText(ctx, '!', 560, 192, '#ffe78a', 10, 'center');
+    if (typeof nextMission === 'function' && nextMission() && !state.mission) drawWorkMarker(560, 186);
   }
 
   if (state.scene !== 'hub') return;
@@ -12064,7 +12091,7 @@ function drawNyc() {
   }
   // Kramer holding court at his mission spot
   drawPerson(ctx, 310, 238, 'kramer', 'down', state.frame * .5, {});
-  if (nextKramerMission() && !state.mission && Math.sin(state.time * 3) > 0) outlineText(ctx, '!', 320, 224, '#ffe78a', 10, 'center');
+  if (nextKramerMission() && !state.mission) drawWorkMarker(320, 218);
   // parked stealable taxi
   if (!state.player.inCar) {
     px(ctx, 380, 356, 30, 11, '#c9a015');
@@ -13584,6 +13611,11 @@ function drawClub() {
     // the barfly who has been here since the renovation and possibly before it
     drawPerson(ctx, 492, 96, 'manC', 'up', 0, { pose: 'sit', sitClip: .55 });
     drawPerson(ctx, 540, 96, 'womanD', 'up', Math.floor(state.time * .3), { pose: 'sit', sitClip: .55 });
+    if (!state.mission && state.flags.freeRoam) {
+      if (state.flags.gravyChainDone && !state.flags.screenplayDone) drawWorkMarker(218, 170);
+      if (state.flags.fixedRaceDone && !state.flags.paulieShoeDone) drawWorkMarker(408, 170);
+      if (silvioHasWork()) drawWorkMarker(320, 120);
+    }
     // the pool table — green felt island on the right side of the floor
     const pt = objArt.pooltable;
     if (pt && pt.complete && pt.naturalWidth) {
@@ -14831,6 +14863,8 @@ function startOpenWorld() {
   objective('Open world — explore, scheme, or pick a story chapter from MENU');
   startDialog([
     { speaker: 'narrator', text: 'OPEN WORLD — the whole neighborhood is yours. Every door is open, every scheme is available.' },
+    { speaker: 'system', text: 'HOW IT WORKS: a pulsing ! over somebody’s head means they have work. Newman — your mailman, right here in the neighborhood — always has a job that pays. The crew at the Bada Bing has the bigger scores.' },
+    { speaker: 'system', text: 'TRAVEL: the gold MAP widget (top-left) opens the atlas — tap a town, hit DRIVE. Or just walk off the edge of town: the roads really connect. Steal any parked car — keys in the visor.' },
     { speaker: 'tony', text: 'No errands, no schedule. Just me, the wind, and whatever trouble I feel like causin’.' }
   ]);
 }
