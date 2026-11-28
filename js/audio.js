@@ -275,6 +275,37 @@ export class AudioSys {
         if (s % 4 === 0) this.tone(root / 2, .22, 'sine', .018);
         if (s % 8 === 6) this.tone(root * 2, .11, 'triangle', .009, .02);
       }
+      // melody voice — a second line an octave up, the part you actually hum
+      const melodies = {
+        title: [392, 0, 494, 587, 659, 587, 494, 0, 440, 0, 392, 440, 494, 0, 392, 0],
+        house: [523, 0, 440, 0, 392, 440, 0, 0, 523, 0, 587, 523, 440, 0, 0, 0],
+        rome: [440, 494, 523, 587, 523, 494, 440, 0, 392, 440, 494, 440, 392, 0, 330, 0],
+        dream: [659, 622, 587, 523, 494, 440, 392, 330, 0, 0, 392, 440, 494, 0, 0, 0],
+        drive: [330, 0, 392, 0, 440, 392, 330, 262, 330, 0, 392, 440, 523, 440, 392, 0],
+        apartment: [440, 0, 523, 659, 523, 0, 440, 0, 392, 0, 440, 523, 440, 0, 0, 0],
+        club: [392, 440, 0, 392, 494, 440, 392, 330, 392, 440, 494, 587, 494, 440, 392, 0],
+        monks: [523, 622, 698, 784, 698, 622, 523, 466, 523, 0, 622, 523, 466, 0, 392, 0],
+        nyc: [466, 523, 0, 622, 698, 622, 523, 466, 0, 466, 523, 622, 523, 0, 466, 0],
+        soup: [440, 0, 0, 466, 0, 0, 440, 392, 440, 0, 523, 0, 466, 0, 440, 0],
+        vesuvio: [523, 659, 784, 659, 698, 784, 1047, 784, 659, 0, 698, 659, 523, 0, 0, 0],
+        satriale: [440, 0, 523, 440, 587, 523, 440, 392, 440, 0, 392, 440, 0, 0, 330, 0],
+        yankees: [392, 392, 523, 392, 587, 523, 659, 523, 0, 0, 587, 523, 392, 0, 0, 0],
+        ending: [523, 659, 784, 1047, 784, 659, 523, 0, 587, 659, 784, 659, 587, 523, 440, 0]
+      };
+      const mel = melodies[this.musicMode];
+      if (mel) {
+        const mn = mel[s % mel.length];
+        if (mn) this.tone(mn, .16, 'sine', .011, .012, 6);
+        if (mn && s % 2 === 0) this.tone(mn * 1.005, .14, 'triangle', .005, .03, 4); // soft chorus double
+      }
+      // rhythm section — kick, snare and hats so the stations feel like stations
+      if (['drive', 'club', 'nyc'].includes(this.musicMode)) {
+        if (s % 4 === 0) this.tone(48, .09, 'sine', .03, 0, -30); // kick
+        if (s % 8 === 4) this.noise(.05, .014, 0, 1800); // snare
+        if (s % 2 === 1) this.noise(.02, .005, 0, 7000); // hats
+      }
+      if (this.musicMode === 'vesuvio' && s % 6 === 3) this.tone(196, .2, 'triangle', .008, .04); // mandolin tremolo
+      if (this.musicMode === 'rome' && s % 8 === 0) this.tone(220, .28, 'triangle', .009, .03); // accordion swell
       if ((this.musicMode === 'drive' || this.musicMode === 'club') && s % 2 === 0) this.noise(.035, .012, 0, 2800);
       if (this.musicMode === 'drive' && s % 4 === 1) this.tone(55, .16, 'sawtooth', .012, 0, 8);
       if (this.musicMode === 'house' && s % 5 === 0) this.noise(.025, .006, 0, 520);

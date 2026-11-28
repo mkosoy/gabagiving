@@ -4222,10 +4222,9 @@ function updateExplore(dt) {
     spawnEffect(p.x + 8, p.y - 10, 'HONK!', '#ffe78a');
   }
   if (state.flags.freeRoam && p.inCar && consume(['KeyR'])) {
-    const stations = ['drive', 'nyc', 'club', 'rome', 'dream', 'scanner'];
-    state.carRadio = ((state.carRadio ?? -1) + 1) % stations.length;
-    audio.setMusic(stations[state.carRadio]);
-    const names = ['WBPM 88.1 — the drive mix', 'WNYC — traffic & smooth', 'WBING — club classics', 'WROME — amore hour', 'WPINE — late night static', 'WSCAN — police band (illegal receiver)'];
+    state.carRadio = ((state.carRadio ?? -1) + 1) % RADIO_STATIONS.length;
+    audio.setMusic(RADIO_STATIONS[state.carRadio]);
+    const names = RADIO_NAMES;
     if (state.carRadio === 5) {
       const h = state.flags.heat || 0;
       const scan = h >= 4 ? '“…ALL UNITS — suspect described as ‘a fella in a borrowed car’…”'
@@ -4269,7 +4268,6 @@ function updateExplore(dt) {
     p.carColor = null;
     p.carName = null;
     p.speed = p.kind === 'george' ? 96 : 88;
-    state.carRadio = undefined;
     const sc = scenes[state.scene];
     if (sc) audio.setMusic(sc.music);
     audio.sfx('door');
@@ -4390,6 +4388,7 @@ function updateExplore(dt) {
             spawnEffect(s.x, s.y - 18, 'ALARM!', '#ff5a5a');
           } else audio.sfx('door');
           spawnEffect(s.x, s.y - 8, s.name.toUpperCase(), '#ffe78a');
+          startCarRadio();
           startDialog([
             { speaker: 'narrator', text: `${s.desc} Keys in the visor — New Jersey and Queens run on trust and poor judgment. ${alarm ? 'The alarm screams for exactly as long as it takes you to remember you do not care.' : 'No alarm. Nobody ever locks anything worth stealing.'}` },
             { speaker: state.player.kind === 'george' ? 'george' : 'tony', text: state.player.kind === 'george' ? (alarm ? 'EVERYBODY RELAX! It’s my car! I mean — it WILL be my car! Once I move it!' : 'Parked, unlocked, keys in the visor. This city WANTS me to succeed!') : (alarm ? 'Yeah, yeah. Sing me a song. You’re mine now.' : s.line) }
@@ -4410,6 +4409,7 @@ function updateExplore(dt) {
     p.carDamage = 0; p.carV = 0;
     if (!blockedAt(jack.x + 9, jack.y - 2)) { p.x = jack.x + 9; p.y = jack.y - 2; }
     state.flags.heat = Math.min(5, (state.flags.heat || 0) + .6);
+    startCarRadio();
     state.stats.carsStolen = (state.stats.carsStolen || 0) + 1;
     audio.sfx('door'); audio.sfx('crash');
     spawnEffect(p.x + 8, p.y - 10, 'OUT OF THE CAR!', '#ff9a7a');
@@ -13541,6 +13541,14 @@ function drawObjectiveArrow() {
 }
 
 // painted road arrows — Jersey-style road paint marking every regional exit, readable from half a screen away
+const RADIO_STATIONS = ['drive', 'nyc', 'club', 'rome', 'dream', 'scanner'];
+const RADIO_NAMES = ['WBPM 88.1 — the drive mix', 'WNYC — traffic & smooth', 'WBING — club classics', 'WROME — amore hour', 'WPINE — late night static', 'WSCAN — police band (illegal receiver)'];
+function startCarRadio() {
+  if (typeof state.carRadio !== 'number') state.carRadio = 0;
+  audio.setMusic(RADIO_STATIONS[state.carRadio]);
+  spawnEffect(state.player.x + 8, state.player.y - 22, '♪ ' + RADIO_NAMES[state.carRadio], '#8ffff2');
+}
+
 function drawExitRoadMarks() {
   if (!['hub', 'nyc', 'pines', 'shore', 'ac', 'meadow', 'queens'].includes(state.scene)) return;
   const scene = scenes[state.scene];
@@ -14583,6 +14591,12 @@ function update(dt) {
   if (state._overlayMode !== overlayMode) {
     state._overlayMode = overlayMode;
     document.body.classList.toggle('overlayOpen', overlayMode);
+  }
+  const radioBtn = document.getElementById('btnR');
+  if (radioBtn) {
+    const wantLabel = state.player.inCar ? '♪' : '↻';
+    const wantHint = state.player.inCar ? 'Radio — switch station' : 'Replay';
+    if (radioBtn.textContent !== wantLabel) { radioBtn.textContent = wantLabel; radioBtn.setAttribute('aria-label', wantHint); }
   }
   const mapMode = state.mode === 'fasttravel';
   if (state._mapMode !== mapMode) {
