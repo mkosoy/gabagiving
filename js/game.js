@@ -14834,6 +14834,30 @@ function update(dt) {
     state._mapMode = mapMode;
     document.body.classList.toggle('mapOpen', mapMode);
   }
+  // portrait dashboard — fill the dead space below the strip with useful info
+  state._pdT = (state._pdT || 0) - dt;
+  if (state._pdT <= 0) {
+    state._pdT = .5;
+    const pdM = document.getElementById('pdMission');
+    const pdS = document.getElementById('pdStats');
+    if (pdM && pdS) {
+      let mtxt = '';
+      if (state.mission && state.mode !== 'title') {
+        const steps = state.mission.steps ? state.mission.steps.length : 1;
+        const st = missionStep();
+        const mdef = MISSION_DEFS[state.mission.id] || {};
+        mtxt = `\u2605 ${mdef.title || state.mission.id} — step ${state.mission.step + 1}/${steps}` + (st && st.objective ? `\n${st.objective}` : '');
+      } else if (state.flags.freeRoam && state.mode !== 'title') {
+        mtxt = 'FREE ROAM — tap MAP top-left to travel · ? for help · jobs come in by phone';
+      }
+      if (pdM.textContent !== mtxt) pdM.textContent = mtxt;
+      const sceneNames = { hub: 'North Caldwell', nyc: 'Manhattan', queens: 'Queens', meadow: 'the Meadowlands', pines: 'Pine Barrens', shore: 'the Shore', ac: 'Atlantic City' };
+      const loc = sceneNames[state.scene] || state.scene;
+      const heat = state.flags.heat > 0 ? ` \u00b7 heat ${'\u25cf'.repeat(Math.min(5, Math.ceil(state.flags.heat)))}` : '';
+      const stxt = `$${Math.floor(state.money || 0)} \u00b7 ${loc}${heat}`;
+      if (pdS.textContent !== stxt) pdS.textContent = stxt;
+    }
+  }
   state.time += dt;
   checkMissionHeatBreach();
   updateMovers(dt);
