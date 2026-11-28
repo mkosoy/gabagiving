@@ -878,7 +878,7 @@ function drawToast() {
   if (line) lines.push(line);
   const h2 = 16 + lines.length * 13;
   const w2 = Math.min(600, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 30);
-  const y0 = 330 - h2;
+  const y0 = 330 - h2 - ((state.flags.heat || 0) > 0.3 && state.flags.freeRoam ? 26 : 0);
   ctx.fillStyle = 'rgba(10,10,16,.88)';
   ctx.fillRect((640 - w2) / 2, y0, w2, h2);
   ctx.strokeStyle = '#d4a017';
@@ -14004,11 +14004,6 @@ function drawWorld() {
       }
       px(ctx, W - 90, H - 46, Math.min(76, state.flags.heat * 15), 6, '#ff7a5e');
     }
-    const blink = (Math.sin(state.time * 3) + 1) / 2;
-    drawPanel(W - 172, H - 26, 164, 20, '#182448', '#8ffff2');
-    ctx.globalAlpha = .75 + blink * .25;
-
-    ctx.globalAlpha = 1;
   }
 }
 
