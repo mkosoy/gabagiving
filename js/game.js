@@ -1082,24 +1082,17 @@ function drawFastTravel() {
   ctx.textAlign = 'center';
   ctx.fillText('✕', 30, 22);
   ctx.textAlign = 'left';
-  ctx.strokeStyle = '#fff';
-  ctx.strokeRect(10, 8, 34, 22);
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 11px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('✕', 27, 23);
-  ctx.textAlign = 'left';
-  ctx.textAlign = 'left';
+  drawToast();
 }
 
 const EXIT_HINTS = {
-  hub: '→ EAST: Holland Tunnel to Manhattan · ↓ SOUTH: Parkway to the Pines, Shore & AC · map in MENU',
-  nyc: '← WEST: tunnel home to Jersey · map in MENU',
-  pines: '↑ NORTH: back to the neighborhood · → EAST: the Shore · map in MENU',
-  shore: '← WEST: the Pine Barrens · → EAST: Atlantic City · map in MENU',
-  ac: '← WEST: the Shore · map in MENU',
-  meadow: '← WEST: Route 3 home · EAST: tunnel to Manhattan · map in MENU',
-  queens: '← WEST: subway to Manhattan · map in MENU',
+  hub: '→ EAST: Holland Tunnel to Manhattan · ↓ SOUTH: Parkway to the Pines, Shore & AC · tap MAP top-left',
+  nyc: '← WEST: tunnel home to Jersey · tap MAP top-left',
+  pines: '↑ NORTH: back to the neighborhood · → EAST: the Shore · tap MAP top-left',
+  shore: '← WEST: the Pine Barrens · → EAST: Atlantic City · tap MAP top-left',
+  ac: '← WEST: the Shore · tap MAP top-left',
+  meadow: '← WEST: Route 3 home · EAST: tunnel to Manhattan · tap MAP top-left',
+  queens: '← WEST: subway to Manhattan · tap MAP top-left',
   njstreet: 'map in MENU · the neighborhood hub is the center of everything'
 };
 
