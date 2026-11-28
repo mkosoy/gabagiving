@@ -2659,9 +2659,38 @@ function drawTailCourier() {
 
 function drawCop() {
   if (!['hub', 'nyc', 'pines', 'shore', 'ac', 'meadow', 'queens'].includes(state.scene)) return;
-  for (const c of [state.cop, state.cop2, state.copCar].filter(Boolean)) {
+  // foot units are officers — people you can read, fight and flee from, not mystery cars
+  for (const c of [state.cop, state.cop2].filter(Boolean)) {
+    if ((c.downT || 0) > 0) {
+      // down for the count — horizontal, stars circling, counting pigeons
+      ctx.save();
+      ctx.translate(c.x + 8, c.y + 10);
+      ctx.rotate(Math.PI / 2);
+      drawPerson(ctx, -8, -14, 'cop', 'down', 0, { pose: 'stand' });
+      ctx.restore();
+      for (let i = 0; i < 3; i++) {
+        const a = state.time * 3 + i * 2.1;
+        px(ctx, c.x + 8 + Math.cos(a) * 9, c.y - 6 + Math.sin(a) * 3, 2, 2, '#ffe78a');
+      }
+      continue;
+    }
+    const ang = c.angle || 0;
+    const dir = Math.abs(ang) < .6 ? 'down' : (ang > 0 ? (ang < 2.2 ? 'right' : 'up') : (ang > -2.2 ? 'left' : 'up'));
+    drawPerson(ctx, c.x, c.y, 'cop', dir, state.frame, { pose: 'walk' });
+    if ((c.stunT || 0) > 0) {
+      for (let i = 0; i < 3; i++) {
+        const a = state.time * 3 + i * 2.1;
+        px(ctx, c.x + 8 + Math.cos(a) * 8, c.y - 6 + Math.sin(a) * 3, 2, 2, '#ffe78a');
+      }
+    }
+    // hp pips once you've bloodied the nose of the law
+    if ((c.hp ?? 3) < 3) {
+      for (let i = 0; i < 3; i++) px(ctx, c.x + 2 + i * 5, c.y - 10, 4, 2, i < (c.hp ?? 3) ? '#6fe36f' : '#401414');
+    }
+  }
+  if (state.copCar) {
+    const c = state.copCar;
     drawCar(c.x, c.y, c.color || '#e8ecf2', false, c.angle || 0);
-    // flashing lightbar
     const phase = Math.floor(c.flashT * 6) % 2;
     px(ctx, c.x - 7, c.y - 4, 6, 3, phase ? '#ff4444' : '#882222');
     px(ctx, c.x + 1, c.y - 4, 6, 3, phase ? '#222288' : '#4488ff');
