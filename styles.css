@@ -172,6 +172,13 @@ body.titleMode #stickZone, body.titleMode #touchButtons { visibility: hidden; }
     color: #ffe6a0; font-size: 12px; padding: 8px 10px; line-height: 1.45; white-space: pre-line;
   }
   #pdMission:empty { display: none; }
+  #pdDialog {
+    background: rgba(16,20,34,.92); border: 2px solid #d4a017; border-radius: 10px;
+    color: #f5efdc; font-size: 15px; padding: 10px 12px; line-height: 1.5;
+  }
+  #pdDialog:empty { display: none; }
+  #pdDialog .pdSpeaker { color: #ffd23e; font-weight: bold; font-size: 12px; letter-spacing: 1px; display: block; margin-bottom: 3px; }
+  #pdDialog .pdTap { color: #8fb8ff; font-size: 11px; display: block; margin-top: 5px; }
   #pdStats {
     color: #9aa4b8; font-size: 11px; padding: 0 4px; letter-spacing: .5px;
   }
@@ -185,4 +192,8 @@ body.titleMode #stickZone, body.titleMode #touchButtons { visibility: hidden; }
     font-size: 11px;
     padding: 6px 10px;
   }
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  body.pdDialogOpen #rotateHint { display: none !important; }
 }
