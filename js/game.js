@@ -14762,7 +14762,7 @@ function loop(now) {
 }
 
 if (new URLSearchParams(location.search).has('debug')) {
-  window.__game = { state, scenes, startGame, setScene, startDialog, ringPhone, resetGame, nearestInteraction, blockedAt, initDrive };
+  window.__game = { state, scenes, startGame, setScene, startDialog, ringPhone, resetGame, nearestInteraction, blockedAt, initDrive, enterHub };
 }
 
 resetGame();
