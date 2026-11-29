@@ -1229,10 +1229,9 @@ function drawFastTravel() {
         ctx.lineTo(target.x - 9, target.y - 8 - mp * 4);
         ctx.closePath();
         ctx.stroke();
-        ctx.fillStyle = '#ff9a9a';
-        ctx.font = 'bold 8px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('OBJECTIVE', target.x, target.y - 28 - mp * 4);
+        const objY = target.y - 28 - mp * 4;
+        const objX = Math.min(target.x, 520);
+        outlineText(ctx, 'OBJECTIVE', objX, objY < 34 ? target.y + 18 : objY, '#ff9a9a', 8, 'center');
       }
     }
   }
@@ -1253,9 +1252,11 @@ function drawFastTravel() {
   if (cur) {
     ctx.fillStyle = '#9ab';
     ctx.font = '9px monospace';
-    ctx.fillText(cur.desc, 320, 332);
+    ctx.textAlign = 'left';
+    ctx.fillText(cur.desc.length > 52 ? cur.desc.slice(0, 50) + '…' : cur.desc, 14, 332);
     ctx.fillStyle = '#e8722a';
-    ctx.fillText('route: ' + cur.flavor, 320, 344);
+    ctx.fillText('route: ' + cur.flavor, 14, 344);
+    ctx.textAlign = 'center';
   }
   ctx.fillStyle = '#888';
   ctx.font = '8px monospace';
