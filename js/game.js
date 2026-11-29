@@ -7334,6 +7334,13 @@ function hubInteractions() {
         { speaker: 'george', text: 'Newman! I know you’re the one writing COSTANZA on my packages! It stops TODAY!' },
         { speaker: 'newman', text: 'Oh, it never stops, George. Neither rain nor sleet nor your tiny little outrage.' }
       ]);
+      else if (state.mission) {
+        const cur = (state.mission.steps || [])[state.mission.step] || {};
+        startDialog([
+          { speaker: 'newman', text: `Why are you standing here?? The job! "${cur.objective || 'Finish the job'}" — GO! The mail does not wait! It never waits! HEE HEE!` },
+          { speaker: 'system', text: 'Already on a job — check the tracker at the top of the screen.' }
+        ]);
+      }
       else startDialog([
         { speaker: 'newman', text: 'A fellow patriot of the mail? I think not. I smell… garbage business. Hee hee.' },
         { speaker: 'tony', text: 'Waste management. And keep smiling like that — see what happens to your mail route.' },
