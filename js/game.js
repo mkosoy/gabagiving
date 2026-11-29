@@ -14132,7 +14132,7 @@ function drawWorld() {
       outlineText(ctx, `$${state.flags.tribute}`, W - 56, 75, '#9be59b', 7, 'center');
     }
     if ((state.flags.heat || 0) > 0.3) {
-      const heatY = usingTouchControls ? H - 82 : H - 50;
+      const heatY = (usingTouchControls || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches)) ? 66 : H - 50;
       drawPanel(W - 172, heatY, 164, 20, '#33141a', '#ff7a5e');
       // GTA-style wanted stars
       const stars = Math.min(5, Math.max(1, Math.round(state.flags.heat)));
