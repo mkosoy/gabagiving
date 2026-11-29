@@ -4067,18 +4067,32 @@ function updateMission(dt) {
   }
 }
 
+const DOOR_BEACONS = {
+  'nyc:bodega': [540, 196], 'nyc:slice': [200, 150], 'nyc:monks': [100, 200], 'nyc:soup': [410, 196],
+  'nyc:apartment': [624, 200], 'nyc:yankees': [4, 200], 'nyc:dmv': [700, 210], 'nyc:dragon': [690, 140], 'nyc:cinema': [90, 140],
+  'hub:club': [500, 386], 'hub:diner': [885, 150], 'hub:vesuvio': [176, 248], 'hub:satriale': [474, 126],
+  'hub:house': [116, 128], 'hub:greengrove': [1150, 150], 'hub:melfi': [1160, 110], 'hub:costanza': [856, 300],
+  'queens:costanza': [130, 150], 'pines:cabin': [490, 250], 'shore:taffy': [340, 130], 'ac:casino': [384, 130]
+};
 function drawMissionHud() {
   const m = state.mission;
   if (!m) return;
   const def = MISSION_DEFS[m.id];
   const st = (m.steps || def.steps)[m.step];
+  // when the step is inside a building, the beacon points at the door instead
+  let bwx = null, bwy = null, beaconDoor = false;
+  if (state.scene === st.scene) { bwx = st.x; bwy = st.y; }
+  else {
+    const dk = DOOR_BEACONS[state.scene + ':' + st.scene];
+    if (dk) { bwx = dk[0]; bwy = dk[1]; beaconDoor = true; }
+  }
   // the objective banner lives in drawMissionTracker now — bigger, centered, readable
   if (state.mission.surviveT > 0) {
     outlineText(ctx, `SURVIVE ${state.mission.surviveT.toFixed(0)}s`, 628, 44, '#ff9a3e', 8, 'right');
   }
-  // world-space beacon at the step target when in the right scene
-  if (state.scene === st.scene) {
-    const bx = st.x - state.camera.x, by = st.y - state.camera.y;
+  // world-space beacon at the step target (or its door) when reachable from here
+  if (bwx !== null) {
+    const bx = bwx - state.camera.x, by = bwy - state.camera.y;
     if (bx < -10 || bx > 650 || by < -10 || by > 426) {
       // offscreen: edge arrow pointing the way, GTA-style
       const cx2 = 320, cy2 = 208;
@@ -4094,15 +4108,16 @@ function drawMissionHud() {
       return;
     }
     const bob = Math.sin(state.time * 3) * 4;
-    outlineText(ctx, '▼', bx, by - 26 + bob, '#ffe78a', 10, 'center');
+    outlineText(ctx, '▼', bx, by - 30 + bob, '#ffe78a', 15, 'center');
     ctx.save();
-    ctx.globalAlpha = .5 + Math.sin(state.time * 4) * .25;
+    ctx.globalAlpha = .55 + Math.sin(state.time * 4) * .3;
     ctx.strokeStyle = '#ffe78a';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(bx, by, 16, 0, Math.PI * 2);
+    ctx.arc(bx, by, 20 + Math.sin(state.time * 4) * 3, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
+    if (beaconDoor) outlineText(ctx, 'GO IN', bx, by - 44 + bob, '#ffe78a', 7, 'center');
   }
   if (state.mission && state.mission.id === 'bigMouth' && state.tail) {
     const tl = state.tail;
