@@ -9556,11 +9556,71 @@ function drawTransit() {
     ctx.fillStyle = `rgba(31,92,52,${sk + .3})`;
     ctx.fillRect(320 - sw / 2, sy2 - 60, sw, 14 + sk * 10);
   }
+  // horizon skyline — the Jersey blur: water towers, pylons, a skyline that is legally distinct
+  ctx.fillStyle = 'rgba(30,30,40,.85)';
+  for (let hi = 0; hi < 9; hi++) {
+    const hx = 250 + hi * 18 + ((hi * 37) % 11);
+    const hh = 8 + ((hi * 53) % 22);
+    ctx.fillRect(hx, 140 - hh, 10 + (hi % 3) * 6, hh);
+  }
+  // roadside life whipping past — pines, poles, billboards, the occasional very Jersey sign
+  for (let i = 0; i < 8; i++) {
+    const k = ((tr.t * 1.5 * speed + i / 8) % 1);
+    const y = 140 + k * 276;
+    const sc = .2 + k * 1.3;
+    const alpha = .35 + k * .65;
+    for (const side of [-1, 1]) {
+      const edgeX = 320 + side * (84 + k * 168);
+      const ox = edgeX + side * (14 + ((i * 29) % 26));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const kind = (i + (side + 1) * 2) % 4;
+      if (kind === 0) {
+        // pine — the barrens are never far
+        ctx.fillStyle = '#1d3320';
+        ctx.beginPath();
+        ctx.moveTo(ox, y - 26 * sc); ctx.lineTo(ox - 8 * sc, y); ctx.lineTo(ox + 8 * sc, y); ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(ox, y - 34 * sc); ctx.lineTo(ox - 6 * sc, y - 12 * sc); ctx.lineTo(ox + 6 * sc, y - 12 * sc); ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#3a2a1a';
+        ctx.fillRect(ox - sc, y, 2 * sc, 4 * sc);
+      } else if (kind === 1) {
+        // light pole
+        ctx.fillStyle = '#444';
+        ctx.fillRect(ox - sc, y - 30 * sc, 2 * sc, 30 * sc);
+        ctx.fillStyle = '#ffe9a0';
+        ctx.fillRect(ox - 4 * sc, y - 31 * sc, 8 * sc, 2 * sc);
+      } else if (kind === 2) {
+        // billboard — blank-faced opportunity, as is tradition
+        ctx.fillStyle = '#2c2c34';
+        ctx.fillRect(ox - 10 * sc, y - 26 * sc, 20 * sc, 12 * sc);
+        ctx.fillStyle = '#555';
+        ctx.fillRect(ox - sc, y - 14 * sc, 2 * sc, 14 * sc);
+      } else {
+        // strip-mall silhouette whipping by — the true state tree
+        ctx.fillStyle = '#33302e';
+        ctx.fillRect(ox - 12 * sc, y - 10 * sc, 24 * sc, 10 * sc);
+        ctx.fillStyle = 'rgba(255,220,140,.5)';
+        ctx.fillRect(ox - 8 * sc, y - 7 * sc, 4 * sc, 3 * sc);
+        ctx.fillRect(ox + 3 * sc, y - 7 * sc, 4 * sc, 3 * sc);
+      }
+      ctx.restore();
+    }
+  }
   // road
   ctx.fillStyle = '#232028';
   ctx.beginPath();
   ctx.moveTo(240, 140); ctx.lineTo(400, 140); ctx.lineTo(520, 416); ctx.lineTo(120, 416); ctx.closePath();
   ctx.fill();
+  // edge lines — the road reads as a road
+  ctx.strokeStyle = 'rgba(230,230,220,.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(246, 142); ctx.lineTo(126, 416); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(394, 142); ctx.lineTo(514, 416); ctx.stroke();
+  ctx.strokeStyle = 'rgba(230,190,60,.45)';
+  ctx.beginPath(); ctx.moveTo(316, 142); ctx.lineTo(300, 416); ctx.stroke();
   // moving lane dashes + tunnel lights streaking past
   for (let i = 0; i < 6; i++) {
     const k = ((tr.t * 2.2 * speed + i / 6) % 1);
