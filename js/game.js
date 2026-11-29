@@ -15054,6 +15054,23 @@ function update(dt) {
       if (state._pdDOpen !== hasD) { state._pdDOpen = hasD; document.body.classList.toggle('pdDialogOpen', hasD); }
     }
     if (pdM && pdS) {
+      // title mode: the canvas buttons scale down to untappable slivers on a phone — mirror them as real thumb-size buttons
+      if (state.mode === 'title') {
+        const hasSave = !!localStorage.getItem('gabagiving-save-v1');
+        const thtml = (hasSave ? '<button class="pdTitleBtn" data-key="KeyC">▶ CONTINUE — pick up where you left off</button>' : '')
+          + '<button class="pdTitleBtn" data-key="KeyE">▶ STORY MODE — the full campaign</button>'
+          + '<button class="pdTitleBtn pdOW" data-key="KeyO">★ OPEN WORLD — roam NJ + NY, everything unlocked</button>';
+        if (pdM.innerHTML !== thtml) {
+          pdM.innerHTML = thtml;
+          pdM.querySelectorAll('.pdTitleBtn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const code = btn.getAttribute('data-key');
+              window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+              window.dispatchEvent(new KeyboardEvent('keyup', { code }));
+            });
+          });
+        }
+      } else if (pdM.querySelector('.pdTitleBtn')) pdM.innerHTML = '';
       let mtxt = '';
       if (state.mission && state.mode !== 'title') {
         const steps = state.mission.steps ? state.mission.steps.length : 1;
@@ -15067,7 +15084,7 @@ function update(dt) {
       if (state.toastMsg && state.toastMsg.text && state.mode !== 'title' && !state.dialog) {
         mtxt = String(state.toastMsg.text) + (mtxt ? '\n\n' + mtxt : '');
       }
-      if (pdM.textContent !== mtxt) pdM.textContent = mtxt;
+      if (state.mode !== 'title' && pdM.textContent !== mtxt) pdM.textContent = mtxt;
       const sceneNames = { hub: 'North Caldwell', nyc: 'Manhattan', queens: 'Queens', meadow: 'the Meadowlands', pines: 'Pine Barrens', shore: 'the Shore', ac: 'Atlantic City' };
       const loc = sceneNames[state.scene] || state.scene;
       const heat = state.flags.heat > 0 ? ` \u00b7 heat ${'\u25cf'.repeat(Math.min(5, Math.ceil(state.flags.heat)))}` : '';

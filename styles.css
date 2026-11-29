@@ -173,6 +173,15 @@ body.titleMode #stickZone, body.titleMode #touchButtons { visibility: hidden; }
     color: #ffe6a0; font-size: 12px; padding: 8px 10px; line-height: 1.45; white-space: pre-line;
   }
   #pdMission:empty { display: none; }
+  #pdMission .pdTitleBtn {
+    pointer-events: auto; cursor: pointer;
+    display: block; width: 100%; margin: 6px 0; padding: 13px 10px;
+    font: 700 13px/1.25 ui-monospace, monospace; text-align: left;
+    color: #ffe9a0; background: rgba(20,30,58,.92);
+    border: 2px solid #c9a227; border-radius: 10px;
+  }
+  #pdMission .pdTitleBtn.pdOW { color: #d8b4fe; border-color: #8b5cf6; }
+  #pdMission .pdTitleBtn:active { background: rgba(50,64,110,.95); }
   #pdDialog {
     background: rgba(16,20,34,.92); border: 2px solid #d4a017; border-radius: 10px;
     color: #f5efdc; font-size: 15px; padding: 10px 12px; line-height: 1.5;
