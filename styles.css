@@ -188,7 +188,7 @@ body.titleMode #stickZone, body.titleMode #touchButtons { visibility: hidden; }
 @media (orientation: portrait) and (pointer: coarse) {
   #rotateHint {
     bottom: auto;
-    top: calc(58px + env(safe-area-inset-top) + 56.25vw + 76px);
+    top: calc(58px + env(safe-area-inset-top) + 56.25vw + 150px);
     max-width: 64vw;
     font-size: 11px;
     padding: 6px 10px;
