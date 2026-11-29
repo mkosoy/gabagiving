@@ -3880,8 +3880,12 @@ function updateBanking(dt) {
 
 function updateMission(dt) {
   const st = missionStep();
-  if (!st) return;
   const m0 = state.mission;
+  // corrupted step (e.g. an old save outliving a mission redesign) — clear it instead of soft-locking the job system forever
+  if (!st) {
+    if (m0) { state.mission = null; toast('The job fell apart. Talk to whoever gave it to you.'); }
+    return;
+  }
   if (m0.deadline && state.time > m0.deadline) {
     const id = m0.id;
     state.mission = null;
