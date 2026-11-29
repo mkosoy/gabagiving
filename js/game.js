@@ -9915,7 +9915,7 @@ function meadowInteractions() {
       audio.sfx('pickup');
       startDialog([{ speaker: 'narrator', text: 'The railbirds lean in with their racing forms folded into squares, speaking a dialect of pure numbers and grievances. “The four horse? The four horse is a criminal. That horse owes ME money.” One of them sizes you up, decides you’re alright, and tells you a tip so bad it loops back around to wisdom.' }]);
     } },
-    { x: 60, y: 300, w: 110, h: 60, radius: 40, label: 'Sleep in the car', action: () => {
+    { x: 60, y: 300, w: 110, h: 60, radius: 40, inCarOk: true, label: 'Sleep in the car', action: () => {
       if (!state.player.inCar) { toast('You need to drive a car in here first.'); return; }
       state.time += 30;
       audio.sfx('pickup');
