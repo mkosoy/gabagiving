@@ -14057,6 +14057,21 @@ function drawWorld() {
   ctx.save();
   ctx.translate(-Math.round(state.camera.x), -Math.round(state.camera.y));
   scene.draw();
+  // interior exit mat — the generic exit is invisible until you wander close; paint the way out
+  if (state.flags.freeRoam && !OUTDOOR_SCENES.includes(state.scene) && state.scene !== 'drive') {
+    const ex = 330, ey = 397;
+    ctx.save();
+    ctx.globalAlpha = .5 + Math.sin(state.time * 2.4) * .14;
+    ctx.fillStyle = '#ffe9a0';
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(0,0,0,.7)';
+    ctx.lineWidth = 3;
+    ctx.strokeText('EXIT ↓', ex, ey);
+    ctx.fillText('EXIT ↓', ex, ey);
+    ctx.restore();
+    ctx.textAlign = 'left';
+  }
   drawExitRoadMarks();
   drawParkedCars();
   drawAmbient();
