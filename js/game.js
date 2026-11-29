@@ -2141,6 +2141,15 @@ function shoveNearest() {
       spawnEffect(tk.x, tk.y - 16, 'GOBBLE GOBBLE GOBBLE', '#ff5040');
       startDialog([{ speaker: 'narrator', text: 'You swing at the turkey. The turkey does not forgive. The turkey has never forgiven anything. RUN.' }]);
     }
+    // swinging at the mailman himself is not a whiff — it is a federal incident
+    if (state.scene === 'hub' && Math.hypot(560 - p.x, 210 - p.y) < 42) {
+      audio.sfx('denied');
+      spawnEffect(560, 196, 'FEDERAL CRIME!', '#ff8e8e');
+      state.flags.heat = Math.min(5, (state.flags.heat || 0) + .5);
+      state.stats.punches = (state.stats.punches || 0) + 1;
+      startDialog([{ speaker: 'newman', text: ['ASSAULTING a postal worker! That’s a FEDERAL offense, Soprano! I know people who know people who know the INSPECTOR GENERAL!', 'You hit a letter carrier! A LETTER CARRIER! They wrote a whole law about this! I’m writing your name in the BOOK — the little book, the one with the names!'][Math.floor(Math.random() * 2)] }, { speaker: 'tony', text: 'Yeah, yeah. File a report. Your uniform’s a costume and everybody knows it.' }]);
+      return true;
+    }
     spawnEffect(fx, fy - 6, 'whoosh', '#8899aa', .6);
     return false;
   }
