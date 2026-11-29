@@ -1379,7 +1379,7 @@ function drawExitHints() {
 
 function drawHelp() {
   if (!state.help) return;
-  drawPanel(150, 52, 340, 236, '#121a35', '#e8e2c8');
+  drawPanel(150, 52, 340, 254, '#121a35', '#e8e2c8');
   outlineText(ctx, 'CONTROLS', 320, 66, '#ffd34f', 12, 'center');
   const rows = [
     ['Move: WASD / Arrow keys / touch stick', '#fff', 9],
@@ -1387,6 +1387,7 @@ function drawHelp() {
     ['Minigames: use the same action button', '#fff', 9],
     ['B switches Tony / George in free roam', '#fff', 9],
     ['F: PUNCH people (some fight back!) · horn in cars', '#ffe78a', 9],
+    ['G near a cop: a $100 contribution makes it all go away', '#ffd23e', 9],
     ['Shift / RUN button: sprint · mattress at home hides cash', '#fff', 9],
     ['MAP widget / mini-map / T key: the big Garden State atlas', '#ffe78a', 9],
     ['— tap a town, hit the green button, you drive there', '#ffe78a', 8],
@@ -1394,8 +1395,8 @@ function drawHelp() {
   ];
   rows.forEach(([t, c, s], i) => outlineText(ctx, t, 174, 92 + i * 17, c, s));
   const st = state.stats;
-  outlineText(ctx, `lifetime: ${st.punches || 0} punches · ${st.carsStolen || 0} cars borrowed · ${st.missions || 0} missions`, 320, 250, '#8fb8ff', 8, 'center');
-  outlineText(ctx, 'cheats exist. type them.  ·  click ? again to close', 320, 268, '#ffe78a', 8, 'center');
+  outlineText(ctx, `lifetime: ${st.punches || 0} punches · ${st.carsStolen || 0} cars borrowed · ${st.missions || 0} missions`, 320, 268, '#8fb8ff', 8, 'center');
+  outlineText(ctx, 'cheats exist. type them.  ·  click ? again to close', 320, 286, '#ffe78a', 8, 'center');
 }
 
 // ---------- Scene data ----------
@@ -2373,7 +2374,8 @@ function updateCop(dt) {
   const d2 = state.cop2 ? Math.hypot((p.x + 8) - state.cop2.x, (p.y + 8) - state.cop2.y) : 999;
   // GTA rules: they can't cuff a moving car — you have to stop or be on foot
   // a cop within arm's reach can be reasoned with — Jersey reasoning, $100 a dose
-  if (Math.min(d, d2) < 44 && consume(['KeyG']) && (state.money || 0) >= 100 && !state.bribeCd) {
+  const bribeKeys = nearestInteraction() ? ['KeyG'] : ['KeyG', 'KeyE'];
+  if (Math.min(d, d2) < 44 && consume(bribeKeys) && (state.money || 0) >= 100 && !state.bribeCd) {
     state.money -= 100;
     state.flags.heat = 0;
     state.cop = null;
@@ -2784,6 +2786,12 @@ function drawCop() {
     // hp pips once you've bloodied the nose of the law
     if ((c.hp ?? 3) < 3) {
       for (let i = 0; i < 3; i++) px(ctx, c.x + 2 + i * 5, c.y - 10, 4, 2, i < (c.hp ?? 3) ? '#6fe36f' : '#401414');
+    }
+    // the way out nobody tells you about: within arm's reach, a $100 contribution clears everything
+    const bd = Math.hypot(state.player.x + 8 - c.x, state.player.y + 8 - c.y);
+    if (bd < 44 && (state.money || 0) >= 100 && !state.bribeCd && (c.downT || 0) <= 0) {
+      const bob = Math.sin(state.time * 5) * 2;
+      outlineText(ctx, (usingTouchControls ? 'A' : 'G/E') + ' — $100 contribution', c.x + 8, c.y - 18 + bob, '#ffd23e', 7, 'center');
     }
   }
   if (state.copCar) {
