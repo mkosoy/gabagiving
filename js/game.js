@@ -6944,7 +6944,7 @@ function hubInteractions() {
     { x: 10, y: 210, w: 26, h: 90, radius: 46, label: '← West: the Meadowlands', action: () => {
       startDialog([{ speaker: 'narrator', text: 'West on Route 3. The reeds get taller, the lots get bigger, and suddenly you can hear hooves. The Meadowlands.' }], () => startTransit('meadow', 700, 250, 'ROUTE 3 · EAST'));
     } },
-    { x: 420, y: 340, w: 60, h: 34, radius: 44, label: 'Pay’n’Spray', action: () => {
+    { x: 420, y: 340, w: 60, h: 34, radius: 44, inCarOk: true, label: 'Pay’n’Spray', action: () => {
       if (!state.player.inCar) { toast('Drive a car in first. The garage only does cars.'); return; }
       if ((state.flags.heat || 0) <= 0 && !state.player.carDamage) { toast('Car’s clean. Nothing to spray.'); return; }
       if (state.money < 50) { toast('Respray is $50. Cash. No invoices, obviously.'); return; }
@@ -6959,7 +6959,7 @@ function hubInteractions() {
       audio.sfx('cash');
       startDialog([{ speaker: 'narrator', text: 'Forty minutes of compressed air and no questions. The car comes out a different color; the heat stays in the paint fumes. The mechanic’s name tag says HESH but it is not Hesh. Do not ask.' }]);
     } },
-    { x: 490, y: 340, w: 50, h: 30, radius: 42, label: 'The export list', action: () => {
+    { x: 490, y: 340, w: 50, h: 30, radius: 42, inCarOk: true, label: 'The export list', action: () => {
       const want = state.exportWant;
       if (!want || want.until < state.time) {
         const kinds = [
