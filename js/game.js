@@ -3874,7 +3874,7 @@ function updateMission(dt) {
     const failLines = MISSION_DEFS[id].failDialog || [
       { speaker: 'narrator', text: 'Too slow. The job falls through. Newman will pretend he never offered it, out loud, repeatedly, to everyone.' },
       { speaker: state.player.kind === 'george' ? 'george' : 'tony', text: state.player.kind === 'george' ? 'The traffic! The tunnel! I demand a recount!' : 'Yeah, yeah. Another day, another blown deadline in this economy.' },
-      { speaker: 'system', text: 'MISSION FAILED — talk to Newman to retry.' }
+      { speaker: 'system', text: `MISSION FAILED — talk to ${MISSION_CHAIN.includes(id) ? 'Newman' : KRAMER_CHAIN.includes(id) ? 'Kramer' : 'whoever gave you the job'} to retry.` }
     ];
     startDialog([
       ...failLines,
