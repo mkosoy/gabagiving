@@ -10737,7 +10737,12 @@ function ambientChatter(sceneKey, barks, minX, maxX, y) {
   if (!state[key] || state.time > state[key]) state[key] = state.time + 8 + Math.random() * 9;
   if (Math.abs((state[key] - 4) - state.time) < .05) {
     const bk = barks[Math.floor(Math.random() * barks.length)];
-    spawnEffect(minX + Math.random() * (maxX - minX), y, bk, '#cfc8b8');
+    const xk = 'chatterX_' + sceneKey;
+    let cx = minX + Math.random() * (maxX - minX);
+    // don't overlap the fragment still floating from last time — unreadable mush otherwise
+    if (state[xk] !== undefined && Math.abs(cx - state[xk]) < 130) cx = cx < state[xk] ? Math.max(minX, state[xk] - 130) : Math.min(maxX, state[xk] + 130);
+    state[xk] = cx;
+    spawnEffect(cx, y, bk, '#cfc8b8');
   }
 }
 
