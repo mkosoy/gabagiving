@@ -13936,6 +13936,7 @@ function drawExitRoadMarks() {
   let list;
   try { list = scene.interactions(); } catch (e) { return; }
   if (!Array.isArray(list)) return;
+  const marks = [];
   for (const it of list) {
     const lbl = it.label || '';
     if (!/[→←]/.test(lbl)) continue;
@@ -13955,8 +13956,20 @@ function drawExitRoadMarks() {
     dest = dest.replace(/^(the|drive|subway|tunnel|west|east|north|south)\s+/i, '').trim();
     if (!dest) continue;
     dest = dest.toUpperCase().slice(0, 14);
-    const ax = it.x + it.w / 2 + (dirRight ? -26 : 26);
-    const ay = it.y + it.h / 2 + 10;
+    marks.push({ ax: it.x + it.w / 2 + (dirRight ? -26 : 26), ay: it.y + it.h / 2 + 10, dirRight, isBottom, dest });
+  }
+  // de-overlap: when exits cluster (looking at you, Pine Barrens), nudge colliding labels apart
+  for (let i = 0; i < marks.length; i++) {
+    for (let j = 0; j < i; j++) {
+      const a = marks[i], b2 = marks[j];
+      if (Math.abs(a.ax - b2.ax) < 74 && Math.abs(a.ay - b2.ay) < 15) {
+        a.ay = b2.ay + 15;
+        a.ax += 10;
+      }
+    }
+  }
+  for (const mk of marks) {
+    const { ax, ay, dirRight, isBottom, dest } = mk;
     ctx.save();
     ctx.globalAlpha = .78 + Math.sin(state.time * 2.4) * .12;
     // chevrons pointing toward the exit
