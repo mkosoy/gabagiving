@@ -15200,6 +15200,11 @@ function update(dt) {
   if (state.mode === 'explore' && state.flags.freeRoam && consume(['KeyT'])) {
     state.mode = 'fasttravel';
     state.ftSel = 0;
+    // portrait phones: the full atlas is illegibly cramped — open pre-zoomed on where you are
+    if (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches && typeof innerWidth !== 'undefined' && innerWidth < innerHeight) {
+      const hereIdx = FT_NODES.findIndex(n => n.id === state.scene);
+      if (hereIdx >= 0) state.ftSel = hereIdx;
+    }
     pressed.clear();
     return;
   }
