@@ -2397,13 +2397,18 @@ function updateCop(dt) {
       audio.sfx('denied');
       const fine = Math.min(state.money, Math.max(12, Math.round(state.money * .15)));
       state.money -= fine;
-      startDialog(p.kind === 'george' ? [
+      const hadMission = state.mission;
+      if (hadMission) state.mission = null;
+      startDialog((p.kind === 'george' ? [
         { speaker: 'narrator', text: `A very unimpressed officer escorts George to the curb. The fine is $${fine} — “processing fees” — and a lecture about civic responsibility.` },
         { speaker: 'george', text: 'Twelve dollars! You know what the Human Fund would say about this? Nothing, because it doesn’t exist!' }
       ] : [
         { speaker: 'narrator', text: `The officer takes one look at Tony, decides this is above his pay grade, and writes a $${fine} parking ticket instead. The ticket is, somehow, exactly as expensive as justice.` },
         { speaker: 'tony', text: 'Smart kid. Here — for the policeman’s ball. Tell ‘em I said hi. Actually, don’t.' }
-      ]);
+      ]).concat(hadMission ? [
+        { speaker: 'narrator', text: 'And the job you were carrying? Blown. Getting pinched mid-score is the one thing nobody can spin. You want the work, you go back and start over.' },
+        { speaker: 'system', text: 'MISSION FAILED — busted mid-job. Talk to whoever gave you the job to retry.' }
+      ] : []));
     }
   } else c.bustT = Math.max(0, c.bustT - dt);
   if (evading && Math.min(d, d2) < 130 && Math.random() < dt * .5) {
